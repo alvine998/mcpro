@@ -5,7 +5,7 @@ const pinoHttp = require('pino-http');
 const swagger = require('swagger-ui-express');
 const { randomUUID } = require('node:crypto');
 const { env, validateRuntime } = require('./config/env');
-const { db } = require('./models');
+const { models: m } = require('./models');
 const { authRoutes, authenticate } = require('./routes/auth');
 const { masterRoutes } = require('./routes/master');
 const { progressRoutes, syncRoutes, syncProgress } = require('./routes/progress');
@@ -40,7 +40,7 @@ function createApp(options = {}) {
   app.get('/health/live', (req, res) => send(res, { status: 'ok' }));
   app.get(['/health', '/health/ready'], async (req, res) => {
     try {
-      await db.authenticate();
+      if ((await m.roles.count()) < 7) throw new Error('Role seed incomplete');
       return send(res, { status: 'ready' });
     } catch {
       throw new ApiError(503, 'Database tidak tersedia.');

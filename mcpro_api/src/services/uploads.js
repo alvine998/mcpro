@@ -27,6 +27,11 @@ async function detect(buffer, allowed) {
 function escapeXml(text) {
   return text.replace(/[<>&"']/g, value => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[value]);
 }
+function stampSvg(width, font, watermark) {
+  return Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + font * 2 + '">' +
+    '<rect width="100%" height="100%" fill="black" opacity=".72"/><text x="' + font * 0.4 + '" y="' + font * 1.35 + '" fill="white" font-family="sans-serif" font-size="' +
+    font + '">' + escapeXml(watermark) + '</text></svg>');
+}
 async function picture(buffer, watermark) {
   await detect(buffer, mime.picture);
   try {
@@ -35,9 +40,7 @@ async function picture(buffer, watermark) {
       .toBuffer({ resolveWithObject: true });
     ensure(image.info.width >= 240 && image.info.height >= 120, 422, 'Resolusi foto minimal 240 × 120 piksel.');
     const font = Math.min(28, Math.floor(image.info.width / (watermark.length * 0.62)), Math.floor(image.info.height / 5));
-    const overlay = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + image.info.width + '" height="' + font * 2 + '">' +
-      '<rect width="100%" height="100%" fill="black" opacity=".72"/><text x="' + font * 0.4 + '" y="' + font * 1.35 + '" fill="white" font-family="sans-serif" font-size="' +
-      font + '">' + escapeXml(watermark) + '</text></svg>');
+    const overlay = stampSvg(image.info.width, font, watermark);
     return await sharp(image.data).composite([{ input: overlay, gravity: 'south' }])
       .jpeg({ quality: 76, mozjpeg: true }).toBuffer();
   } catch (error) {
@@ -51,17 +54,17 @@ async function movie(buffer, watermark) {
   try {
     const input = join(temp, 'input.' + type.ext);
     const output = join(temp, 'upload.mp4');
-    const label = join(temp, 'stamp.txt');
+    const label = join(temp, 'stamp.png');
     await writeFile(input, buffer);
-    await writeFile(label, watermark);
+    await sharp(stampSvg(440, 15, watermark)).png().toFile(label);
     const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', input],
       { timeout: 8000, maxBuffer: 65536 });
     const seconds = Number(stdout.trim());
     ensure(seconds > 0 && seconds <= 90, 422, 'Durasi video harus antara 0 dan 90 detik.');
-    await run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-i', input, '-t', '90',
-      '-vf', 'scale=w=1280:h=1280:force_original_aspect_ratio=decrease:force_divisible_by=2,drawtext=textfile=' + label +
-        ':expansion=none:fontsize=h/26:fontcolor=white:box=1:boxcolor=black@0.65:x=10:y=h-th-12',
-      '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'fast', '-crf', '26',
+    const filter = "scale=w=1280:h=1280:force_original_aspect_ratio=decrease:force_divisible_by=2," +
+      "pad=w='max(iw,440)':h='max(ih,120)':x=(ow-iw)/2:y=(oh-ih)/2[video];[video][1:v]overlay=0:H-h[stamped]";
+    await run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-i', input, '-i', label, '-t', '90',
+      '-filter_complex', filter, '-map', '[stamped]', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'fast', '-crf', '26',
       '-c:a', 'aac', '-map_metadata', '-1', '-movflags', '+faststart', output], { timeout: 65000, maxBuffer: 65536 });
     ensure((await stat(output)).size <= 30 * 1024 * 1024, 413, 'Video terlalu besar setelah diproses.');
     return await readFile(output);
