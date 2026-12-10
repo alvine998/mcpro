@@ -1,0 +1,47 @@
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    env_file: .env.staging
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      REQUIRE_HTTPS: "true"
+      TRUST_PROXY_HOPS: 1
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/health/live').then(r => process.exit(Number(!r.ok))).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      MCPRO_DOMAIN: ${MCPRO_DOMAIN:?configure MCPRO_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  migrate:
+    build:
+      context: .
+      target: tools
+    profiles: [tools]
+    env_file: .env.staging
+    environment:
+      NODE_ENV: production
+    command: ["sh", "-c", "npm run migrate && npm run seed"]
+
+volumes:
+  caddy_data:
+  caddy_config:

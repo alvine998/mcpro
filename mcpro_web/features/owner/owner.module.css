@@ -1,0 +1,560 @@
+.dashboard {
+  display: grid;
+  gap: 21px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.hero {
+  --hero-fade: linear-gradient(90deg, #fff 8%, #fffffffa 44%, #ffffffab 66%, #ffffff0a 100%);
+  position: relative;
+  display: flex;
+  min-height: clamp(235px, 21vw, 288px);
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background-color: var(--surface-alt);
+  background-image: var(--hero-fade), url("/construction-daylight.webp");
+  background-size: cover;
+  background-position: center 50%;
+}
+
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(100%, 560px);
+  padding: clamp(24px, 3vw, 46px);
+}
+
+.heroContent p {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font-size: 0.73rem;
+  font-weight: 760;
+  letter-spacing: 0.14em;
+}
+
+.heroContent h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(2rem, 3.35vw, 3.28rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.heroContent > span {
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.6;
+  max-width: 42ch;
+}
+
+.heroContent > a {
+  margin-top: 21px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(153px, 100%), 1fr));
+  gap: 13px;
+}
+
+.kpiCard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 11px;
+  align-content: center;
+  min-height: 94px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.metricIcon {
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.metricIcon[data-tone="gold"] { color: var(--gold); background: var(--gold-soft); }
+.metricIcon[data-tone="blue"] { color: var(--blue); background: var(--blue-soft); }
+.metricIcon[data-tone="teal"] { color: var(--teal); background: var(--teal-soft); }
+.metricIcon[data-tone="rose"] { color: var(--danger); background: var(--danger-soft); }
+.metricIcon[data-tone="violet"] { color: #6843a4; background: #f2ebff; }
+
+.kpiCard p {
+  margin: 0;
+  align-self: end;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.kpiCard > strong {
+  color: var(--text);
+  font-size: clamp(1.21rem, 1.9vw, 1.68rem);
+  font-weight: 760;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.primaryGrid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.64fr) minmax(0, 1fr);
+  gap: 17px;
+  align-items: stretch;
+}
+
+.actionLink, .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-weight: 670;
+  text-decoration: none;
+}
+
+.actionLink:hover, .link:hover, .projectCard:hover strong, .unitLabel:hover strong, .alertText:hover .alertTitle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.toolbar label, .chartFooter label, .chartFooter > div {
+  display: grid;
+  gap: 4px;
+}
+
+.toolbar label {
+  margin-right: auto;
+  min-width: min(280px, 100%);
+}
+
+.toolbar label > span, .chartFooter > div > span, .chartFooter label > span, .panelContext {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.empty {
+  padding: 27px 4px;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.chartLegend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chartLegend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.actualDot, .actualPoint { background: var(--teal); fill: var(--teal); }
+.plannedDot, .plannedPoint { background: var(--gold); fill: var(--gold); }
+
+.curve {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.axisLabel { fill: var(--muted); font-size: 12px; }
+.gridLine { stroke: var(--line); stroke-width: 1; }
+.selectionLine { stroke: var(--subtle); stroke-dasharray: 4 5; stroke-width: 1; }
+.actualLine { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.plannedLine { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 5 5; stroke-linecap: round; stroke-linejoin: round; }
+
+.chartFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding-top: 9px;
+}
+
+.chartFooter select {
+  min-width: 120px;
+}
+
+.benchmarkRows {
+  display: grid;
+  margin-top: 13px;
+}
+
+.benchmarkRow {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(85px, 1.35fr) 48px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.83rem;
+}
+
+.benchmarkRow:last-child { border-bottom: 0; }
+.benchmarkRow > strong { text-align: right; }
+
+.unitLabel {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.unitLabel span, .tableSubtitle, .projectCard span, .mapSites span, .salesRow span {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.unitLabel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.benchmarkTrack {
+  position: relative;
+}
+
+.benchmarkTrack > span {
+  position: absolute;
+  top: -4px;
+  height: 16px;
+  width: 2px;
+  border-radius: 2px;
+  background-color: var(--gold);
+  transform: translateX(-50%);
+}
+
+.benchmarkTrack progress, .progressWithLabel progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 50px;
+  overflow: hidden;
+  background: var(--border);
+  color: var(--teal);
+}
+
+.benchmarkTrack progress::-webkit-progress-bar, .progressWithLabel progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+.benchmarkTrack progress::-webkit-progress-value, .progressWithLabel progress::-webkit-progress-value {
+  border-radius: 50px;
+  background: var(--teal);
+}
+
+.benchmarkTrack progress::-moz-progress-bar, .progressWithLabel progress::-moz-progress-bar {
+  border-radius: 50px;
+  background: var(--teal);
+}
+
+.alertPanel {
+  min-width: 0;
+}
+
+.alertList, .mapSites {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.alertRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding-block: 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.alertRow:first-child { padding-top: 3px; }
+.alertRow:last-child { border-bottom: 0; }
+
+.alertIcon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.alertIcon[data-warning="true"] {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.alertText {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.alertTitle {
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 680;
+}
+
+.alertBody, .alertText time {
+  color: var(--muted);
+  font-size: 0.77rem;
+  overflow-wrap: anywhere;
+}
+
+.alertText time { font-size: 0.7rem; }
+
+.unread, .bellDot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.unread { margin-top: 7px; }
+
+.dropdown { position: relative; }
+
+.bellButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bellButton:hover, .bellButton[aria-expanded="true"] { color: var(--gold); border-color: var(--gold); }
+
+.bellDot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.dropdownPanel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(370px, calc(100vw - 26px));
+  max-height: min(505px, 75vh);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 15px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.dropdownPanel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.dropdownPanel h2 { margin: 0; font-size: 1.02rem; }
+.dropdownPanel header > button { font-size: 0.74rem; }
+
+.delayRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+  gap: 17px;
+}
+
+.tableSubtitle { display: block; margin-top: 2px; }
+.danger { color: var(--danger); }
+
+.contractorRanking {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.contractorRanking h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.contractorRanking > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.79rem;
+}
+
+.contractorRanking > div > span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.contractorRanking > div > div { display: grid; gap: 2px; }
+.contractorRanking > div > div span { color: var(--muted); font-size: 0.72rem; }
+
+.projectGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+}
+
+.projectCard {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--surface-alt);
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.projectCard > div { display: grid; gap: 3px; }
+.projectCard strong { color: var(--text); font-size: 0.86rem; }
+
+.mapSection { display: grid; gap: 12px; justify-items: start; }
+
+.mapCanvas {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+
+.mapSites { width: 100%; gap: 7px; }
+.mapSites li, .salesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mapSites li:first-child, .salesRow:first-child { padding-top: 0; }
+.mapSites li:last-child, .salesRow:last-child { border-bottom: 0; }
+.mapSites li > div, .salesRow > div:first-child { display: grid; gap: 4px; }
+.mapSites a { color: var(--gold); font-size: 0.8rem; }
+.mapSites .mapActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mapActions button { font: inherit; font-size: 0.8rem; cursor: pointer; }
+
+.salesRows { display: grid; gap: 10px; }
+.salesRow { font-size: 0.82rem; }
+.progressWithLabel { display: flex; width: min(175px, 100%); align-items: center; gap: 8px; }
+.progressWithLabel strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+.checkLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.checkLine input { accent-color: var(--gold); }
+
+.checkLine small { color: var(--muted); overflow-wrap: anywhere; }
+
+.destinations {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.destinations legend { padding-inline: 3px; font-size: .81rem; }
+
+@media (max-width: 1130px) {
+  .delayRows { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 960px) {
+  .primaryGrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .dashboard { gap: 14px; }
+
+  .hero {
+    --hero-fade: linear-gradient(90deg, #fffffff7 8%, #ffffffd9 100%);
+    min-height: 235px;
+  }
+
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpiCard { column-gap: 8px; min-height: 74px; padding: 8px; }
+  .metricIcon { width: 32px; height: 32px; }
+  .benchmarkRow { gap: 8px; }
+  .dropdownPanel { position: fixed; top: 63px; right: 12px; }
+}

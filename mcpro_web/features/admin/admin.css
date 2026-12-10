@@ -1,0 +1,171 @@
+.admin-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(44rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.admin-dialog::backdrop { background: var(--scrim); }
+
+.admin-dialog-header,
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  flex-wrap: wrap;
+}
+
+.admin-dialog-header {
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.admin-dialog-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.admin-actions-end {
+  justify-content: flex-end;
+  margin-top: 1.15rem;
+}
+
+.admin-wide { grid-column: 1 / -1; }
+.admin-filter-search { flex: 1 1 14rem; }
+.admin-form-error { color: var(--danger); overflow-wrap: anywhere; }
+
+.admin-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  margin: .35rem 0;
+}
+
+.admin-check {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.admin-check input { width: auto; }
+
+.admin-summary {
+  padding: .85rem 1rem;
+  background: var(--teal-soft);
+  border-radius: .65rem;
+}
+
+.admin-template-stage {
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .85rem;
+  margin-bottom: .7rem;
+}
+
+.admin-template-stage legend { padding: 0 .35rem; }
+
+.admin-site-plan {
+  position: relative;
+  isolation: isolate;
+  min-height: 16rem;
+  padding: 1.15rem;
+  overflow: hidden;
+  border-radius: .8rem;
+  background: var(--surface-alt);
+}
+
+.admin-site-plan > svg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.admin-site-clusters { display: grid; gap: 1.35rem; }
+.admin-site-cluster h3 { margin: 0 0 .6rem; }
+
+.admin-site-plots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: .6rem;
+}
+
+.admin-site-plot {
+  padding: .75rem .5rem;
+  min-height: 4rem;
+  display: grid;
+  place-items: center;
+  gap: .15rem;
+  border: 1px solid currentColor;
+  border-radius: .45rem;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-site-plot:hover { background: var(--panel-hover); }
+.admin-site-plot[data-status="delayed"] { color: var(--danger); }
+.admin-site-plot[data-status="completed"] { color: var(--teal); }
+.admin-site-plot[data-status="on_track"] { color: var(--gold); }
+.admin-site-plot[data-status="pending"], .admin-site-plot[data-status="not_started"] { color: var(--muted); }
+
+.admin-site-photo {
+  width: 100%;
+  max-height: 19rem;
+  object-fit: contain;
+  border-radius: .6rem;
+  background: var(--surface-alt);
+}
+
+.admin-audit-detail {
+  display: block;
+  max-width: 32rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-dialog-drawer {
+  inset: 0 0 0 auto;
+  width: min(32rem, 100%);
+  max-width: 100%;
+  max-height: 100dvh;
+  height: 100dvh;
+  margin: 0;
+  border-radius: 1rem 0 0 1rem;
+}
+
+.admin-site-map {
+  height: clamp(16rem, 48vh, 29rem);
+  margin-bottom: 1rem;
+  overflow: hidden;
+  border-radius: .8rem;
+  background: var(--surface-alt);
+  z-index: 0;
+}
+
+.admin-leaflet-marker {
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  color: var(--text);
+  background: var(--surface-alt);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgb(23 40 61 / .24);
+}
+
+.admin-leaflet-marker-delayed { color: var(--danger); background: var(--danger-soft); }
+.admin-leaflet-marker-completed { color: var(--teal); background: var(--teal-soft); }
+.admin-leaflet-marker-on_track { color: var(--gold); background: var(--gold-soft); }
+
+.admin-leaflet-marker span { pointer-events: none; }

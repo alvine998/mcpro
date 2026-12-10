@@ -1,0 +1,53 @@
+name: Midland API
+on:
+  push:
+    paths: [mcpro_api/**, .github/workflows/mcpro-api.yml]
+  pull_request:
+    paths: [mcpro_api/**, .github/workflows/mcpro-api.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcpro_api
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-database-only
+          MYSQL_DATABASE: mcpro_test
+          MYSQL_USER: mcpro_test
+          MYSQL_PASSWORD: test-database-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: mcpro_test
+      DB_NAME: mcpro_test
+      DB_PASSWORD: test-database-only
+      DEMO_SEED: "true"
+      DEMO_PASSWORD: integration-demo-only
+      MCPRO_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mcpro_api/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run migrate
+      - run: npm run seed
+      - run: npm run seed:demo
+      - run: npm test
