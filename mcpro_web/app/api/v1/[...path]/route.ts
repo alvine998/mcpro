@@ -93,7 +93,7 @@ async function runDemo(request: NextRequest, path: string[], token: string, publ
 
 async function proxy(request: NextRequest, path: string[], token: string, isLogin: boolean) {
   const headers = new Headers();
-  for (const key of ["accept", "content-type"]) {
+  for (const key of ["accept", "content-type", "range"]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);
   }
@@ -114,7 +114,7 @@ async function proxy(request: NextRequest, path: string[], token: string, isLogi
     return setSession(NextResponse.json({ ...envelope, data: { user: browserProfile(envelope.data.user) } }), request, envelope.data.token);
   }
   const safeHeaders = new Headers({ "Cache-Control": privateCache });
-  for (const name of ["content-type", "content-disposition", "retry-after"]) {
+  for (const name of ["content-type", "content-disposition", "retry-after", "accept-ranges", "content-range"]) {
     const value = response.headers.get(name);
     if (value) safeHeaders.set(name, value);
   }
@@ -139,8 +139,23 @@ async function handle(request: NextRequest, context: RouteContext<"/api/v1/[...p
   const route = path.join("/");
   const isDemo = demoMode();
   if (request.method === "POST" && route === authLogout) {
-    if (isDemo && token) getDemoStore().sessions.delete(token);
-    return setSession(NextResponse.json({ success: true, message: "", toastType: "info", data: null }), request, "");
+    const loggedOut = NextResponse.json({ success: true, message: "", toastType: "info", data: null },
+      { headers: { "Cache-Control": privateCache } });
+    if (token && isDemo) getDemoStore().sessions.delete(token);
+    if (token && !isDemo) {
+      try {
+        const result = await fetch(upstreamUrl(path), {
+          method: "POST", headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+        });
+        if (!result.ok && result.status !== 401) {
+          console.error("Midland API logout returned", result.status);
+        }
+      } catch {
+        console.error("Midland API logout request failed");
+      }
+    }
+    return setSession(loggedOut, request, "");
   }
   const isLogin = route === authVerify || route === authPassword;
   const publicAuth = request.method === "POST" && (route === authRequest || isLogin);

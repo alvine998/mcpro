@@ -20,16 +20,29 @@ const approval = {
 } as const;
 
 export function GalleryPhotoCard({ item, onOpen }: GalleryPhotoCardProps) {
+  const video = item.mediaType === 'video';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Membuka tampilan foto penuh"
+      accessibilityHint={
+        video ? 'Membuka video' : 'Membuka tampilan foto penuh'
+      }
       onPress={() => onOpen(item.id)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <SurfaceCard noPadding>
         <View style={styles.image}>
-          <PhotoSurface uri={item.imageUrl} label={item.caption} />
+          {video ? (
+            <View style={styles.video}>
+              <AppIcon
+                name="play-circle-outline"
+                size={44}
+                color={colors.brandTeal}
+              />
+            </View>
+          ) : (
+            <PhotoSurface uri={item.imageUrl} label={item.caption} />
+          )}
           <View style={styles.zoom}>
             <AppIcon name="arrow-expand" size={19} color={colors.textInverse} />
           </View>
@@ -55,6 +68,12 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.md },
   pressed: { opacity: 0.78 },
   image: { aspectRatio: 1.85 },
+  video: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceMuted,
+  },
   zoom: {
     position: 'absolute',
     top: spacing.sm,

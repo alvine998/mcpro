@@ -6,11 +6,11 @@ import { ProjectsPage, UnitDetailPage, UnitsPage } from "./projects";
 import { AnnouncementsPage, DocumentsPage, FinancePage, TicketsPage, VisitsPage } from "./workflows";
 import "./operations.css";
 
-export default function OperationsPage({ section, id, profile }: { section: string; id?: string; profile?: Profile }) {
-  return <div className="operations"><OperationsSection section={section} id={id} profile={profile} /></div>;
+export default function OperationsPage({ section, id, profile, live }: { section: string; id?: string; profile?: Profile; live: boolean }) {
+  return <div className="operations"><OperationsSection section={section} id={id} profile={profile} live={live} /></div>;
 }
 
-function OperationsSection({ section, id, profile }: { section: string; id?: string; profile?: Profile }) {
+function OperationsSection({ section, id, profile, live }: { section: string; id?: string; profile?: Profile; live: boolean }) {
   switch (section) {
     case "projects": return <ProjectsPage />;
     case "units": return id ? <UnitDetailPage key={id} id={id} profile={profile} /> : <UnitsPage />;
@@ -20,7 +20,7 @@ function OperationsSection({ section, id, profile }: { section: string; id?: str
     case "reports": return <UnitsPage report />;
     case "tickets": return <TicketsPage />;
     case "visits": return <VisitsPage />;
-    case "finance": return <FinancePage />;
+    case "finance": return <FinancePage live={live} />;
     case "documents": return <DocumentsPage profile={profile} />;
     default: return null;
   }

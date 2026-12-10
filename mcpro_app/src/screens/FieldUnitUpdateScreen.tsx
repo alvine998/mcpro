@@ -20,8 +20,14 @@ export function FieldUnitUpdateScreen({
   unitId,
   onBack,
 }: FieldUnitUpdateScreenProps) {
-  const { units, isLoading, isOfflineMode, updateMilestoneProgress } =
-    useAppContext();
+  const {
+    units,
+    media,
+    offlineQueue,
+    isLoading,
+    isOfflineMode,
+    updateMilestoneProgress,
+  } = useAppContext();
   const unit = units.find(item => item.id === unitId);
   const [stageId, setStageId] = useState('');
   const activeStage =
@@ -51,6 +57,33 @@ export function FieldUnitUpdateScreen({
                   key={activeStage.id}
                   milestone={activeStage}
                   isOfflineMode={isOfflineMode}
+                  timezone={unit.timezone}
+                  attachments={[
+                    ...media
+                      .filter(
+                        file =>
+                          file.unitId === unit.id &&
+                          file.milestoneId === activeStage.id &&
+                          file.approvalStatus === 'pending_pm' &&
+                          !file.progressUpdateId,
+                      )
+                      .map(file => ({
+                        id: file.id,
+                        label: file.caption || file.milestoneName,
+                      })),
+                    ...offlineQueue
+                      .filter(
+                        item =>
+                          item.actionType === 'geotag_photo' &&
+                          item.unitId === unit.id &&
+                          item.milestoneId === activeStage.id &&
+                          item.status !== 'synced',
+                      )
+                      .map(item => ({
+                        id: `local:${item.id}`,
+                        label: `${item.summary} (antrean)`,
+                      })),
+                  ]}
                   onSave={payload =>
                     updateMilestoneProgress({ unitId: unit.id, ...payload })
                   }

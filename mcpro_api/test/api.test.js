@@ -36,7 +36,13 @@ mock.method(globalThis, 'fetch', async (url, options) => {
   assert.equal(options.headers.Authorization, 'Bearer re_test_placeholder');
   const body = JSON.parse(options.body);
   assert.equal(body.from, 'Midland <notifications@example.test>');
-  if (body.subject === 'Kode OTP Midland') otp.set(body.to[0], body.text.match(/\d{6}/)[0]);
+  if (body.subject === 'Kode OTP Midland') {
+    const code = body.text.match(/\d{6}/)[0];
+    otp.set(body.to[0], code);
+    assert.ok(body.html.includes(code));
+    assert.match(body.html, /Salin kode OTP/);
+    assert.match(body.html, /navigator\.clipboard\.writeText/);
+  }
   emails.push({ body, key: options.headers['Idempotency-Key'] });
   if (throttleReport && body.attachments) {
     throttleReport = false;

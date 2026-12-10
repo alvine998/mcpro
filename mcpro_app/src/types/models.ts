@@ -12,6 +12,8 @@ export interface UserProfile {
   biometricEnabled: boolean;
   whatsappNotifEnabled: boolean;
   pushNotifEnabled: boolean;
+  consentAt?: string | null;
+  consentVersion?: string | null;
 }
 
 export type MilestoneStatus = 'pending' | 'in_progress' | 'completed';
@@ -30,6 +32,7 @@ export interface MilestoneStage {
   name: string;
   weightPercent: number;
   progressPercent: number;
+  proposedProgress?: number;
   status: MilestoneStatus;
   approvalStatus: ApprovalStatus;
   plannedStart: string;
@@ -41,8 +44,8 @@ export interface MilestoneStage {
 }
 
 export interface GeoCoordinate {
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   addressLabel: string;
 }
 
@@ -52,6 +55,7 @@ export interface ProgressMedia {
   unitCode: string;
   milestoneId: string;
   milestoneName: string;
+  progressUpdateId?: string | null;
   mediaType: 'photo' | 'video';
   imageUrl: string;
   caption: string;
@@ -64,7 +68,7 @@ export interface ProgressMedia {
 
 export interface UnitDocument {
   id: string;
-  unitId: string;
+  unitId: string | null;
   category: 'SPR' | 'PPJB' | 'Denah' | 'PBG' | 'Sertifikat' | 'BAST';
   title: string;
   fileSize: string;
@@ -114,7 +118,7 @@ export interface SiteVisitRequest {
   timeSlot: '09:00 - 11:00 WIB' | '13:00 - 15:00 WIB' | '15:00 - 17:00 WIB';
   visitorCount: number;
   notes: string;
-  status: 'requested' | 'confirmed';
+  status: 'requested' | 'confirmed' | 'cancelled';
 }
 
 export interface HandoverRecord {
@@ -131,7 +135,10 @@ export interface PropertyUnit {
   id: string;
   code: string;
   projectName: string;
+  projectId?: string;
   clusterName: string;
+  clusterId?: string;
+  timezone?: string;
   blockName: string;
   unitType: string;
   landAreaM2: number;
@@ -146,7 +153,7 @@ export interface PropertyUnit {
   plannedProgress: number;
   currentStageName: string;
   estimatedHandover: string;
-  scheduleStatus: 'on_track' | 'delayed' | 'completed';
+  scheduleStatus: 'on_track' | 'delayed' | 'completed' | 'not_started';
   delayDays: number;
   lastUpdatedAt: string;
   coordinate: GeoCoordinate;
@@ -169,11 +176,18 @@ export interface OfflineSyncItem {
   id: string;
   unitId: string;
   unitCode: string;
-  actionType: 'progress_update' | 'geotag_photo' | 'daily_report' | 'defect_log';
+  actionType:
+    | 'progress_update'
+    | 'geotag_photo'
+    | 'daily_report'
+    | 'defect_log'
+    | 'bulk_progress';
+  milestoneId?: string;
+  error?: string;
   summary: string;
   createdAt: string;
   coordinate?: GeoCoordinate;
-  status: 'queued' | 'syncing' | 'synced';
+  status: 'queued' | 'syncing' | 'synced' | 'failed';
 }
 
 export interface DailyFieldReport {
@@ -210,4 +224,10 @@ export interface ApiResponse<T> {
   toastType: 'success' | 'warning' | 'error' | 'info';
   data: T;
   timestamp: string;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }

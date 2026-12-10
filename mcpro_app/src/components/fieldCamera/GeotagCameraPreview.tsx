@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { USE_DUMMY_API } from '../../services/apiClient';
+import { capturePhoto } from '../../services/capturePhoto';
+import { hotToast } from '../common/HotToast';
 import { colors, spacing } from '../../theme/tokens';
 import { GeoCoordinate, PropertyUnit } from '../../types/models';
 import {
@@ -36,6 +39,8 @@ interface GeotagCameraPreviewProps {
     takenAt: string;
     coordinate: GeoCoordinate;
     imageUrl: string;
+    fileType?: string;
+    fileName?: string;
   }) => Promise<boolean>;
 }
 
@@ -46,6 +51,10 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
 }) => {
   const [unitId, setUnitId] = useState(units[0]?.id ?? '');
   const [photoIdx, setPhotoIdx] = useState(0);
+  const [photo, setPhoto] =
+    useState<Awaited<ReturnType<typeof capturePhoto>>>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [stageId, setStageId] = useState('');
   const [takenAt, setTakenAt] = useState(getTodayIso());
   const [caption, setCaption] = useState('');
   const [saving, setSaving] = useState(false);
@@ -54,6 +63,7 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
   if (!selectedUnit) return null;
 
   const activeStage =
+    selectedUnit.milestones.find(m => m.id === stageId) ??
     selectedUnit.milestones.find(m => m.status === 'in_progress') ??
     selectedUnit.milestones[0];
 
@@ -64,7 +74,10 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
           label="Unit"
           options={units.map(unit => ({ value: unit.id, label: unit.code }))}
           value={selectedUnit.id}
-          onChange={setUnitId}
+          onChange={value => {
+            setUnitId(value);
+            setPhoto(null);
+          }}
         />
         <EmptyState
           icon="image-outline"
@@ -75,7 +88,30 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
     );
   }
 
+  const picture = USE_DUMMY_API
+    ? {
+        imageUrl: SAMPLE_SITE_PHOTOS[photoIdx],
+        coordinate: selectedUnit.coordinate,
+        takenAt,
+      }
+    : photo;
+  const handleCapture = async () => {
+    setCapturing(true);
+    try {
+      const captured = await capturePhoto();
+      if (captured) setPhoto(captured);
+    } catch (error) {
+      hotToast.error(
+        'Foto tidak tersedia',
+        error instanceof Error ? error.message : undefined,
+      );
+    } finally {
+      setCapturing(false);
+    }
+  };
+
   const handleUpload = async () => {
+    if (!picture) return;
     setSaving(true);
     const ok = await onUpload({
       unitId: selectedUnit.id,
@@ -85,12 +121,11 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
       caption:
         caption.trim() ||
         `Dokumentasi lapangan tahap ${activeStage.name} unit ${selectedUnit.code}.`,
-      takenAt,
-      coordinate: selectedUnit.coordinate,
-      imageUrl: SAMPLE_SITE_PHOTOS[photoIdx],
+      ...picture,
     }).finally(() => setSaving(false));
     if (ok) {
       setCaption('');
+      setPhoto(null);
     }
   };
 
@@ -100,51 +135,67 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
         label="Unit"
         options={units.map(unit => ({ value: unit.id, label: unit.code }))}
         value={selectedUnit.id}
-        onChange={setUnitId}
+        onChange={value => {
+          setUnitId(value);
+          setPhoto(null);
+        }}
       />
-      <SectionHeading
-        title="Pratinjau"
-        detail={`Foto contoh ${photoIdx + 1} dari ${SAMPLE_SITE_PHOTOS.length}`}
+      <ChoiceGroup
+        label="Tahap konstruksi"
+        options={selectedUnit.milestones.map(stage => ({
+          value: stage.id,
+          label: stage.name,
+        }))}
+        value={activeStage.id}
+        onChange={setStageId}
       />
+      <SectionHeading title="Pratinjau" />
 
       <SurfaceCard noPadding variant="elevated" style={styles.cameraCard}>
         <View style={styles.previewWrap}>
-          <PhotoSurface
-            uri={SAMPLE_SITE_PHOTOS[photoIdx]}
-            label="Foto contoh lokasi"
-          />
+          <PhotoSurface uri={picture?.imageUrl ?? ''} label="Foto lokasi" />
           <View style={styles.watermarkOverlay}>
             <Text style={styles.wmTitle}>
               UNIT {selectedUnit.code} ({activeStage.name})
             </Text>
-            <Text style={styles.wmMeta}>
-              Koordinat unit {selectedUnit.coordinate.latitude.toFixed(6)},{' '}
-              {selectedUnit.coordinate.longitude.toFixed(6)}
-            </Text>
-            <Text style={styles.wmMeta}>
-              {formatDateId(takenAt)} • {getCurrentTimeWib()}
-            </Text>
+            {picture && (
+              <Text style={styles.wmMeta}>
+                {picture.coordinate.latitude?.toFixed(6)},{' '}
+                {picture.coordinate.longitude?.toFixed(6)}
+                {' · '}
+                {formatDateId(picture.takenAt)}
+                {USE_DUMMY_API ? ` · ${getCurrentTimeWib()}` : ''}
+              </Text>
+            )}
           </View>
         </View>
         <View style={styles.camActions}>
           <AppButton
-            label="Ganti foto contoh"
-            icon="image-sync-outline"
+            label={USE_DUMMY_API ? 'Ganti foto contoh' : 'Ambil foto'}
+            icon="camera-outline"
+            loading={capturing}
             variant="secondary"
             compact
-            onPress={() =>
-              setPhotoIdx(index => (index + 1) % SAMPLE_SITE_PHOTOS.length)
+            onPress={
+              USE_DUMMY_API
+                ? () =>
+                    setPhotoIdx(
+                      index => (index + 1) % SAMPLE_SITE_PHOTOS.length,
+                    )
+                : handleCapture
             }
           />
         </View>
       </SurfaceCard>
 
       <SurfaceCard style={styles.formCard}>
-        <DatePickerField
-          label="Tanggal Dokumentasi"
-          value={takenAt}
-          onChange={setTakenAt}
-        />
+        {USE_DUMMY_API && (
+          <DatePickerField
+            label="Tanggal Dokumentasi"
+            value={takenAt}
+            onChange={setTakenAt}
+          />
+        )}
 
         <FormInput
           label="Keterangan Foto Lapangan"
@@ -165,6 +216,7 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
           variant={isOfflineMode ? 'teal' : 'primary'}
           onPress={handleUpload}
           loading={saving}
+          disabled={!picture || capturing}
         />
       </SurfaceCard>
 

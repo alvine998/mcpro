@@ -25,6 +25,8 @@ interface DailyReportFormProps {
     reportDate: string;
     projectName: string;
     clusterName: string;
+    projectId?: string;
+    clusterId?: string;
     weather: DailyFieldReport['weather'];
     workerCount: number;
     activeUnitsCount: number;
@@ -38,9 +40,16 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
   units,
   onSubmit,
 }) => {
-  const [reportDate, setReportDate] = useState(getTodayIso());
-  const [projectName, setProjectName] = useState(units[0]?.projectName ?? '');
-  const [clusterName, setClusterName] = useState(units[0]?.clusterName ?? '');
+  const [reportDate, setReportDate] = useState(getTodayIso(units[0]?.timezone));
+  const [block, setBlock] = useState('');
+  const blockKey = (unit: PropertyUnit) =>
+    unit.clusterId ??
+    `${unit.projectName}:${unit.clusterName}:${unit.blockName}`;
+  const blocks = [
+    ...new Map(units.map(unit => [blockKey(unit), unit])).values(),
+  ];
+  const activeBlock =
+    blocks.find(unit => blockKey(unit) === block) ?? blocks[0];
   const [weather, setWeather] = useState<DailyFieldReport['weather']>('Cerah');
   const [workerCount, setWorkerCount] = useState('');
   const [activeUnitsCount, setActiveUnitsCount] = useState('');
@@ -54,8 +63,8 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
     const workers = Number(workerCount);
     const activeUnits = Number(activeUnitsCount);
 
-    if (!projectName.trim() || !clusterName.trim()) {
-      setError('Isi nama proyek dan klaster.');
+    if (!activeBlock) {
+      setError('Pilih blok proyek.');
       return;
     }
     if (
@@ -76,8 +85,10 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
       const saved = await onSubmit({
         reportDate,
         weather,
-        projectName: projectName.trim(),
-        clusterName: clusterName.trim(),
+        projectName: activeBlock.projectName,
+        clusterName: activeBlock.clusterName,
+        projectId: activeBlock.projectId,
+        clusterId: activeBlock.clusterId,
         workerCount: workers,
         activeUnitsCount: activeUnits,
         obstacles: obstacles.trim() || 'Tidak ada kendala.',
@@ -106,17 +117,21 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
         onChange={setReportDate}
       />
 
-      <FormInput
-        label="Proyek"
-        value={projectName}
-        onChangeText={setProjectName}
-        icon="office-building-outline"
-      />
-      <FormInput
-        label="Klaster atau area proyek"
-        value={clusterName}
-        onChangeText={setClusterName}
-        icon="map-marker-radius-outline"
+      <ChoiceGroup
+        label="Blok proyek"
+        options={blocks.map(unit => ({
+          value: blockKey(unit),
+          label: `${unit.projectName} · ${unit.clusterName} · ${unit.blockName}`,
+        }))}
+        value={activeBlock ? blockKey(activeBlock) : ''}
+        onChange={value => {
+          setBlock(value);
+          setReportDate(
+            getTodayIso(
+              blocks.find(unit => blockKey(unit) === value)?.timezone,
+            ),
+          );
+        }}
       />
       <ChoiceGroup
         label="Kondisi cuaca"

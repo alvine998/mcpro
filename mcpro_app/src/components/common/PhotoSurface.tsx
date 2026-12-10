@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { fileRequest } from '../../services/apiClient';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { AppIcon } from './AppIcon';
 
@@ -19,12 +20,18 @@ export function PhotoSurface({
   inverse,
 }: PhotoSurfaceProps) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  const unavailable = !uri || failedUri === uri;
+  let source;
+  try {
+    if (uri && uri !== failedUri)
+      source = uri.startsWith('file:') ? { uri } : fileRequest(uri);
+  } catch {
+    // Use the same fallback as an unavailable image.
+  }
   const fallbackColor = inverse ? colors.heroMuted : colors.textMuted;
 
   return (
     <View style={[styles.frame, inverse && styles.inverse]}>
-      {unavailable ? (
+      {!source ? (
         <View style={styles.fallback}>
           <AppIcon name={icon} size={27} color={fallbackColor} />
           {label ? (
@@ -36,7 +43,7 @@ export function PhotoSurface({
       ) : (
         <Image
           key={uri}
-          source={{ uri }}
+          source={source}
           style={styles.photo}
           resizeMode={fit}
           onError={() => setFailedUri(uri)}

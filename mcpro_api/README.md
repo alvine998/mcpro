@@ -23,6 +23,7 @@ Seed inti memasang tujuh peran dan tujuh tahap konstruksi dengan bobot total 100
 ## Cloudflare R2 dan Resend
 
 - Isi `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, dan `R2_BUCKET_NAME` dengan kredensial S3 dari token R2 yang dibatasi ke bucket privat dan memiliki izin Object Read & Write. Gunakan `R2_JURISDICTION=default` untuk bucket biasa, atau pilih yurisdiksi `eu` atau `fedramp` sesuai bucket. API menyimpan object key dan melayani unduhan setelah memeriksa akses. [Autentikasi Cloudflare R2](https://developers.cloudflare.com/r2/api/tokens/)
+- `R2_PUBLIC_URL` opsional. Isi dengan URL HTTPS dari **Custom Domains** atau **Public Development URL** di pengaturan bucket Cloudflare, misalnya `https://files.example.com`. Untuk bucket privat, biarkan kosong.
 - Untuk berpindah dari penyimpanan lama, pertahankan object key saat menyalin berkas ke R2. `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, dan kredensial AWS lama dapat dipertahankan sementara untuk mengakses objek lama yang belum disalin. Pengembangan lokal tetap dapat memakai `LOCAL_STORAGE_DIR` saat R2 belum dikonfigurasi.
 - Isi `RESEND_API_KEY` dengan kunci berkewenangan pengiriman dan `RESEND_FROM` dengan alamat dari domain yang telah diverifikasi. Contoh nilai pengirim ialah `Midland <notifications@example.com>`. Resend menangani OTP, undangan, pengumuman, dan laporan Owner. Pengiriman berulang dari antrean memakai idempotency key. [Pengiriman email Resend](https://resend.com/docs/api-reference/emails/send-email) · [Idempotensi Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
@@ -66,7 +67,7 @@ Contoh sinkronisasi progres setelah file berada di server.
 - Untuk FCM, aktifkan `FIREBASE_ENABLED` dan sediakan kredensial Google Application Default Credentials. Gateway WhatsApp menerima JSON `{ to, message, document? }`, otorisasi Bearer, dan header `Idempotency-Key`. Isi `document` memuat `filename` dan `base64` untuk PDF mingguan. WhatsApp memerlukan nomor, preferensi aktif, dan persetujuan pengguna. Pengiriman ulang provider memanfaatkan identitas event dan tetap bergantung pada dukungan idempotensi provider.
 - Job pengiriman memeriksa antrean tiap 5 detik. Evaluasi keterlambatan berjalan harian dengan ambang default 10 poin dan peringatan 14 hari sebelum target milestone. Jadwal laporan Owner memakai zona waktu yang dipilih pengguna. Pantau usia antrean, percobaan gagal, dan keberhasilan penerimaan pesan pada perangkat.
 - Jadwalkan `ops/backup.sh` harian dengan file opsi MySQL berizin `0600`, sertifikat publik backup, dan direktori backup. Pindahkan hasil terenkripsi ke penyimpanan terpisah. `ops/restore.sh` memverifikasi arsip sebelum memulihkan ke database kosong. Uji pemulihan berkala, termasuk objek R2, serta ukur RPO dan RTO di lingkungan staging.
-- Untuk web, isi `MCPRO_API_BASE_URL=http://localhost:4000/api/v1` pada pengembangan lokal. Integrasi mobile perlu perpindahan dari mode demo, penyimpanan antrean persisten, pengiriman multipart, dan pengujian perangkat.
+- Pengembangan lokal memakai API port 4000 secara default di kedua aplikasi. Untuk staging, atur `MCPRO_API_BASE_URL` sesuai [panduan web](../mcpro_web/README.md) dan [panduan mobile](../mcpro_app/DOCUMENTATION.md).
 
 ## Verifikasi
 

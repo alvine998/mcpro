@@ -27,9 +27,12 @@ const approvalStatus = {
 interface MilestoneChecklistEditorProps {
   milestone: MilestoneStage;
   isOfflineMode: boolean;
+  timezone?: string;
+  attachments: { id: string; label: string }[];
   onSave: (payload: {
     milestoneId: string;
     subItemIdsCompleted: string[];
+    attachmentIds?: string[];
     progressPercent: number;
     notes: string;
     updateDate: string;
@@ -38,19 +41,20 @@ interface MilestoneChecklistEditorProps {
 
 export const MilestoneChecklistEditor: React.FC<
   MilestoneChecklistEditorProps
-> = ({ milestone, isOfflineMode, onSave }) => {
+> = ({ milestone, isOfflineMode, timezone, attachments, onSave }) => {
   const [completedIds, setCompletedIds] = useState<string[]>(
     milestone.subItems.filter(s => s.completed).map(s => s.id),
   );
   const [percent, setPercent] = useState(String(milestone.progressPercent));
   const [notes, setNotes] = useState(milestone.notes);
-  const [updateDate, setUpdateDate] = useState(getTodayIso());
+  const [updateDate, setUpdateDate] = useState(getTodayIso(timezone));
+  const [selectedAttachments, setSelectedAttachments] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setCompletedIds(milestone.subItems.filter(s => s.completed).map(s => s.id));
-    setPercent(String(milestone.progressPercent));
+    setPercent(String(milestone.proposedProgress ?? milestone.progressPercent));
     setNotes(milestone.notes);
   }, [milestone]);
 
@@ -83,11 +87,15 @@ export const MilestoneChecklistEditor: React.FC<
       const saved = await onSave({
         milestoneId: milestone.id,
         subItemIdsCompleted: completedIds,
+        attachmentIds: attachments
+          .filter(file => selectedAttachments.includes(file.id))
+          .map(file => file.id),
         progressPercent: value,
         notes: notes.trim(),
         updateDate,
       }).catch(() => false);
-      if (!saved) setError('Progres belum tersimpan. Coba kembali.');
+      if (saved) setSelectedAttachments([]);
+      else setError('Progres belum tersimpan. Coba kembali.');
     } finally {
       setSaving(false);
     }
@@ -100,10 +108,7 @@ export const MilestoneChecklistEditor: React.FC<
       <View style={styles.summary}>
         <View style={styles.summaryTop}>
           <Text style={styles.title}>Progres tahap</Text>
-          {milestone.status !== 'pending' ||
-          milestone.approvalStatus !== 'pending_pm' ? (
-            <StatusBadge {...approvalStatus[milestone.approvalStatus]} />
-          ) : null}
+          <StatusBadge {...approvalStatus[milestone.approvalStatus]} />
         </View>
         <View style={styles.progressRow}>
           <Text style={styles.progressValue}>{previewPercent}%</Text>
@@ -124,6 +129,33 @@ export const MilestoneChecklistEditor: React.FC<
           </View>
         ) : null}
       </View>
+
+      {attachments.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.title}>Lampiran foto</Text>
+          {attachments.map(file => {
+            const checked = selectedAttachments.includes(file.id);
+            return (
+              <Pressable
+                key={file.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked }}
+                onPress={() =>
+                  setSelectedAttachments(ids =>
+                    checked
+                      ? ids.filter(id => id !== file.id)
+                      : [...ids, file.id],
+                  )
+                }
+              >
+                <Text style={styles.caption}>
+                  {checked ? '☑' : '☐'} {file.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {milestone.subItems.length > 0 && (
         <View style={styles.section}>

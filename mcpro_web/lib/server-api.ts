@@ -6,8 +6,7 @@ import type { Envelope, Profile } from "./models";
 
 export const sessionCookie = "midland_session";
 export const sessionSeconds = 60 * 60 * 8;
-export const demoMode = () => process.env.MCPRO_DEMO === "true" ||
-  (process.env.NODE_ENV === "development" && process.env.MCPRO_DEMO !== "false" && !process.env.MCPRO_API_BASE_URL);
+export const demoMode = () => process.env.MCPRO_DEMO === "true";
 export const passwordEnabled = () => process.env.MCPRO_PASSWORD_LOGIN === "true";
 
 export function readDemoUser(token: string) {
@@ -26,7 +25,8 @@ export function isWebUser(user: Profile | null | undefined): user is Profile {
 }
 
 export function upstreamUrl(path: string[], query = "") {
-  const root = process.env.MCPRO_API_BASE_URL;
+  const root = process.env.MCPRO_API_BASE_URL ||
+    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:4000/api/v1" : "");
   if (!root) throw new Error("MCPRO_API_BASE_URL is not configured.");
   const url = new URL(root.replace(/\/$/, ""));
   if (!["http:", "https:"].includes(url.protocol) || url.search || url.hash || url.username || url.password) {

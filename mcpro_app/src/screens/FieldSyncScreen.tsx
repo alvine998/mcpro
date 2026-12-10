@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { SurfaceCard } from '../components/common/SurfaceCard';
 import { OfflineQueueCard } from '../components/fieldSync/OfflineQueueCard';
 import { useAppContext } from '../context/AppContext';
+import { USE_DUMMY_API } from '../services/apiClient';
 import { colors, spacing, typography } from '../theme/tokens';
 
 export function FieldSyncScreen() {
@@ -19,6 +20,7 @@ export function FieldSyncScreen() {
     isOfflineMode,
     toggleOfflineMode,
     syncOfflineQueue,
+    discardOfflineItem,
   } = useAppContext();
   const [syncing, setSyncing] = useState(false);
   const pending = offlineQueue.filter(item => item.status !== 'synced');
@@ -74,7 +76,15 @@ export function FieldSyncScreen() {
         </SurfaceCard>
         <SectionHeading title="Antrean" detail={`${pending.length} item`} />
         {pending.map(item => (
-          <OfflineQueueCard key={item.id} item={item} />
+          <OfflineQueueCard
+            key={item.id}
+            item={item}
+            onDiscard={
+              USE_DUMMY_API || syncing
+                ? undefined
+                : () => discardOfflineItem(item.id)
+            }
+          />
         ))}
         {!pending.length && (
           <EmptyState

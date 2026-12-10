@@ -43,7 +43,7 @@ function paymentWhere(req) {
         ? { party: query.party }
         : {}),
     ...(query.status && { status: query.status }),
-    ...match(query, ["label"]),
+    ...match(query, ["label", "$unit.code$"]),
   };
 }
 

@@ -24,10 +24,14 @@ export const OsmMapView: React.FC<OsmMapViewProps> = ({
   zoom = 16,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const hasCoordinates =
+    coordinate.latitude !== null && coordinate.longitude !== null;
 
   const leafletHtml = useMemo(() => {
-    const safeTitle = markerTitle.replace(/'/g, "\\'");
-    const safeAddr = coordinate.addressLabel.replace(/'/g, "\\'");
+    const popup = JSON.stringify([
+      markerTitle,
+      coordinate.addressLabel,
+    ]).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -49,7 +53,12 @@ export const OsmMapView: React.FC<OsmMapViewProps> = ({
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
     var marker = L.marker([${coordinate.latitude}, ${coordinate.longitude}]).addTo(map);
-    marker.bindPopup('<b>${safeTitle}</b><br/>${safeAddr}').openPopup();
+    var labels = ${popup};
+    var content = document.createElement('div');
+    var title = document.createElement('strong');
+    title.textContent = labels[0];
+    content.append(title, document.createElement('br'), document.createTextNode(labels[1]));
+    marker.bindPopup(content).openPopup();
   </script>
 </body>
 </html>`;
@@ -64,7 +73,7 @@ export const OsmMapView: React.FC<OsmMapViewProps> = ({
   return (
     <View style={styles.wrapper}>
       <View style={[styles.mapFrame, { height: verticalScale(height) }]}>
-        {hasError ? (
+        {hasError || !hasCoordinates ? (
           <View style={styles.fallbackBox}>
             <AppIcon
               name="map-marker-radius"
@@ -73,12 +82,16 @@ export const OsmMapView: React.FC<OsmMapViewProps> = ({
             />
             <Text style={styles.fallbackTitle}>{markerTitle}</Text>
             <Text style={styles.fallbackCoords}>
-              {coordinate.latitude.toFixed(6)},{' '}
-              {coordinate.longitude.toFixed(6)}
+              {hasCoordinates
+                ? `${coordinate.latitude?.toFixed(
+                    6,
+                  )}, ${coordinate.longitude?.toFixed(6)}`
+                : 'Koordinat belum tersedia'}
             </Text>
             <Text style={styles.fallbackSub}>
-              Peta OpenStreetMap membutuhkan koneksi internet. Koordinat GPS
-              tersimpan lokal.
+              {hasCoordinates
+                ? 'Peta OpenStreetMap membutuhkan koneksi internet.'
+                : 'Tambahkan koordinat unit dari dashboard.'}
             </Text>
           </View>
         ) : (
@@ -96,8 +109,13 @@ export const OsmMapView: React.FC<OsmMapViewProps> = ({
       <View style={styles.coordBar}>
         <AppIcon name="crosshairs-gps" size={14} color={colors.brandTeal} />
         <Text style={styles.coordText} numberOfLines={1}>
-          OSM GPS: {coordinate.latitude.toFixed(5)},{' '}
-          {coordinate.longitude.toFixed(5)} • {coordinate.addressLabel}
+          OSM GPS:{' '}
+          {hasCoordinates
+            ? `${coordinate.latitude?.toFixed(
+                5,
+              )}, ${coordinate.longitude?.toFixed(5)}`
+            : '—'}{' '}
+          · {coordinate.addressLabel}
         </Text>
       </View>
     </View>

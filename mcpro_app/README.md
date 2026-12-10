@@ -2,6 +2,8 @@ This is a new [**React Native**](https://reactnative.dev) project, bootstrapped 
 
 # Getting Started
 
+For API URLs, seeded accounts, and offline sync configuration, see the [MCPRO integration guide](DOCUMENTATION.md#5-cara-menjalankan--integrasi-api).
+
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
 
 ## Step 1: Start Metro
@@ -45,7 +47,9 @@ bundle install
 Then, and every time you update your native dependencies, run:
 
 ```sh
+cd ios
 bundle exec pod install
+cd ..
 ```
 
 For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).

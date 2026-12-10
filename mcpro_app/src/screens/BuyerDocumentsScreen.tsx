@@ -56,7 +56,7 @@ export function BuyerDocumentsScreen() {
               <DocumentItemCard
                 key={doc.id}
                 doc={doc}
-                unitCode={unitCodes.get(doc.unitId)}
+                unitCode={unitCodes.get(doc.unitId ?? '')}
               />
             ))
           : visiblePayments.map(termin => (

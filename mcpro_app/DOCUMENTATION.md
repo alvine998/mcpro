@@ -97,7 +97,7 @@ mcpro_app/
 - **FR-L1**: Daftar unit tugas dengan filter blok & pencarian (`FieldUnitsScreen`).
 - **FR-L2**: Update progres cepat (≤ 3 ketukan): checklist sub-item, persentase otomatis/manual, tanggal, catatan (`FieldUnitUpdateScreen`).
 - **FR-L3**: Kamera bergeotag dengan watermark tanggal, jam WIB, dan koordinat GPS OpenStreetMap (`FieldCameraScreen`).
-- **FR-L4**: Mode offline + antrian sinkronisasi otomatis/manual (`FieldSyncScreen`).
+- **FR-L4**: Mode offline dan antrean persisten dengan sinkronisasi manual (`FieldSyncScreen`).
 - **FR-L5**: Laporan harian lapangan: tanggal, cuaca, jumlah pekerja, unit aktif, kendala (`FieldDailyReportScreen`).
 - **FR-L6**: Update massal satu blok sekaligus (`BulkUpdateModal`).
 - **FR-L7**: Pencatatan & pelacakan perbaikan defect/snagging (`FieldDefectsScreen`).
@@ -106,16 +106,19 @@ mcpro_app/
 
 ## 5. Cara Menjalankan & Integrasi API
 
-1. **Jalankan Metro & Aplikasi**:
-   ```bash
-   cd mcpro_app
-   npm start
-   # Terminal lain:
-   npm run ios     # atau: npm run android
-   ```
-2. **Konfigurasi Font `react-native-vector-icons` (Android/iOS)**:
-   - Android: pastikan `apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")` ditambahkan di `android/app/build.gradle`.
-   - iOS: pastikan `MaterialCommunityIcons.ttf` terdaftar di `UIAppFonts` pada `ios/mcpro_app/Info.plist`, lalu jalankan `cd ios && pod install`.
-3. **Menyambungkan ke Backend (`mcpro_api`)**:
-   - Buka `src/services/apiClient.ts`.
-   - Ubah `API_BASE_URL` ke URL server Express.js Anda dan ubah `USE_DUMMY_API = false`.
+Jalankan migrasi, seed, dan server sesuai [panduan mcpro_api](../mcpro_api/README.md). Aplikasi memakai OTP email dari API. Gunakan akun pembeli atau pengawas lapangan yang aktif.
+
+| Lingkungan | Base URL bawaan Metro |
+| --- | --- |
+| Emulator Android | `http://10.0.2.2:4000/api/v1` |
+| Simulator iOS | `http://localhost:4000/api/v1` |
+
+Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run android` di terminal lain. Untuk iOS, jalankan `pod install` dari folder `ios`, lalu `npm run ios` dari `mcpro_app`. Untuk perangkat fisik atau staging, atur URL HTTPS saat menjalankan Metro atau membangun aplikasi rilis.
+
+```sh
+MCPRO_API_BASE_URL=https://api-staging.example.com/api/v1 npm start -- --reset-cache
+```
+
+Kode membaca URL saat bundle dibuat. Untuk mencoba data contoh, jalankan `MCPRO_DEMO=true npm start -- --reset-cache` dan masukkan OTP `123456`.
+
+Pengawas dapat mengambil foto melalui kamera dan memberi izin lokasi presisi, lalu memilih foto tersebut sebagai lampiran saat mengajukan progres. Foto dan payload yang dibuat saat offline disimpan di perangkat berdasarkan akun dan URL API. Aktifkan mode online dan buka **Sinkronisasi** untuk mengirim antrean. Pembeli melihat foto dan progres setelah PM menyetujui. Aplikasi membuka invoice dan bukti bayar dari PDF yang diunggah Finance di web.

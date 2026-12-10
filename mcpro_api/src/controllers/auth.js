@@ -53,10 +53,38 @@ function requestOtp(sendOtp = mail) {
     });
     if (user) {
       try {
+        const otpHtml = [
+          '<!doctype html>',
+          '<html lang="id">',
+          '<head>',
+          '<meta charset="utf-8">',
+          '<meta name="viewport" content="width=device-width, initial-scale=1">',
+          '<title>Kode OTP Midland</title>',
+          '</head>',
+          '<body style="margin:0;padding:24px 12px;background:#f4f7f5;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2933;">',
+          '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;border-collapse:separate;border-spacing:0;">',
+          '<tr><td style="padding:28px;border-radius:16px;background:#ffffff;border:1px solid #e4ebe7;">',
+          '<div style="margin-bottom:20px;font-size:20px;font-weight:800;color:#246b45;">Midland</div>',
+          '<h1 style="margin:0 0 10px;font-size:24px;line-height:32px;color:#17221c;">Kode verifikasi Anda</h1>',
+          '<p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#526159;">Gunakan kode satu kali berikut untuk masuk ke akun Midland Anda.</p>',
+          '<div style="padding:20px;text-align:center;border-radius:12px;background:#edf6f1;border:1px solid #d3e8dc;">',
+          '<div style="font-size:32px;line-height:40px;font-weight:800;letter-spacing:8px;color:#1d633e;">' + code + '</div>',
+          '</div>',
+          '<p style="margin:18px 0 20px;text-align:center;font-size:13px;line-height:20px;color:#6b7771;">Kode berlaku selama ' + otpMinutes + ' menit.</p>',
+          '<div style="text-align:center;">',
+          `<button id="copy-otp" type="button" onclick="navigator.clipboard.writeText('${code}').then(function(){var b=document.getElementById('copy-otp');b.textContent='Kode tersalin';b.style.background='#17221c';}).catch(function(){var b=document.getElementById('copy-otp');b.textContent='Salin kode secara manual';});" style="cursor:pointer;border:0;border-radius:8px;padding:12px 20px;background:#246b45;color:#ffffff;font-size:14px;font-weight:700;">Salin kode OTP</button>`,
+          '</div>',
+          '<p style="margin:24px 0 0;font-size:12px;line-height:20px;color:#7a8580;">Jangan bagikan kode ini kepada siapa pun. Midland tidak pernah meminta kode OTP Anda melalui telepon atau pesan.</p>',
+          '</td></tr>',
+          '</table>',
+          '</body>',
+          '</html>',
+        ].join('');
         await sendOtp(
           user.email,
           "Kode OTP Midland",
           "Kode OTP Anda: " + code + ". Berlaku 5 menit.",
+          { html: otpHtml },
         );
       } catch (error) {
         await m.users.update(

@@ -27,6 +27,7 @@ const schema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().trim().default(''),
   R2_BUCKET_NAME: z.string().trim().default(''),
   R2_JURISDICTION: z.enum(['default', 'eu', 'fedramp']).default('default'),
+  R2_PUBLIC_URL: z.string().trim().pipe(z.union([z.literal(''), z.url({ protocol: /^https$/ })])).default(''),
   S3_BUCKET: optional,
   S3_REGION: z.string().default('ap-southeast-3'),
   S3_ENDPOINT: optional,

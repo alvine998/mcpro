@@ -67,8 +67,8 @@ export function GalleryViewer({
             </Text>
             <Text style={styles.meta}>{item.coordinate.addressLabel}</Text>
             <Text style={styles.meta}>
-              {item.coordinate.latitude.toFixed(5)},{' '}
-              {item.coordinate.longitude.toFixed(5)}
+              {item.coordinate.latitude?.toFixed(5)},{' '}
+              {item.coordinate.longitude?.toFixed(5)}
             </Text>
           </ScrollView>
           <View style={styles.controls}>

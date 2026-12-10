@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { fs, open } from 'react-native-blob-util';
+import { openApiFile } from '../../services/fileAccess';
 import { USE_DUMMY_API } from '../../services/apiClient';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { PaymentTermin } from '../../types/models';
@@ -50,8 +51,8 @@ export const PaymentTerminCard: React.FC<PaymentTerminCardProps> = ({
 
     isOpeningDocument.current = true;
     try {
-      if (url && /^https?:\/\//i.test(url)) {
-        await Linking.openURL(url);
+      if (url) {
+        await openApiFile(url);
       } else if (USE_DUMMY_API) {
         const filename = `${demoFilePrefixes[document]}-${termin.id}.pdf`;
         const isAndroid = Platform.OS === 'android';

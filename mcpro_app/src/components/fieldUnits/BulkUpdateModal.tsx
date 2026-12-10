@@ -12,6 +12,9 @@ interface BulkUpdateModalProps {
   onClose: () => void;
   onSubmit: (params: {
     blockName: string;
+    projectId?: string;
+    clusterId?: string;
+    timezone?: string;
     stageOrder: number;
     progressPercent: number;
     notes: string;
@@ -30,9 +33,17 @@ export function BulkUpdateModal({
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const blocks = [...new Set(units.map(unit => unit.blockName))];
-  const activeBlock = blocks.includes(block) ? block : blocks[0];
-  const blockUnits = units.filter(unit => unit.blockName === activeBlock);
+  const blockKey = (unit: PropertyUnit) =>
+    unit.clusterId ??
+    `${unit.projectName}:${unit.clusterName}:${unit.blockName}`;
+  const blocks = [
+    ...new Map(units.map(unit => [blockKey(unit), unit])).values(),
+  ];
+  const activeBlock =
+    blocks.find(unit => blockKey(unit) === block) ?? blocks[0];
+  const blockUnits = activeBlock
+    ? units.filter(unit => blockKey(unit) === blockKey(activeBlock))
+    : [];
   const options = (blockUnits[0]?.milestones ?? [])
     .filter(stage =>
       blockUnits.every(unit =>
@@ -65,7 +76,10 @@ export function BulkUpdateModal({
     setLoading(true);
     try {
       const saved = await onSubmit({
-        blockName: activeBlock,
+        blockName: activeBlock.blockName,
+        projectId: activeBlock.projectId,
+        clusterId: activeBlock.clusterId,
+        timezone: activeBlock.timezone,
         stageOrder: activeStage.value,
         progressPercent: value,
         notes: notes.trim() || 'Pembaruan progres satu blok.',
@@ -93,8 +107,11 @@ export function BulkUpdateModal({
     >
       <ChoiceGroup
         label="Blok"
-        options={blocks.map(value => ({ value, label: value }))}
-        value={activeBlock ?? ''}
+        options={blocks.map(unit => ({
+          value: blockKey(unit),
+          label: `${unit.projectName} · ${unit.clusterName} · ${unit.blockName}`,
+        }))}
+        value={activeBlock ? blockKey(activeBlock) : ''}
         onChange={value => {
           setBlock(value);
           setStageOrder(0);

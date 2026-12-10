@@ -27,7 +27,7 @@ export type Ticket = {
 export const visitStatuses = {
   requested: "Menunggu konfirmasi",
   confirmed: "Dikonfirmasi",
-  declined: "Ditolak",
+  cancelled: "Dibatalkan",
 } as const;
 
 export type SiteVisit = {
@@ -46,12 +46,16 @@ export type Payment = {
   id: string;
   unitId: string;
   unitCode: string;
+  terminNumber?: number;
   label: string;
   party: "buyer" | "contractor";
   dueDate: string;
   amount: number;
   status: "paid" | "upcoming" | "due_soon";
   linkedMilestone: string;
+  linkedMilestoneId?: string | null;
+  invoiceUrl?: string | null;
+  receiptUrl?: string | null;
   validatedProgress: number;
 };
 

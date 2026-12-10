@@ -35,7 +35,9 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Lokasi digunakan untuk memberi geotag pada foto progres.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera digunakan untuk mengambil foto progres pembangunan.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

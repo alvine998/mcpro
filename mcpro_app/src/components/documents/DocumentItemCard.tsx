@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { openApiFile } from '../../services/fileAccess';
 import { colors, radius, spacing, typography } from '../../theme/tokens';
 import { UnitDocument } from '../../types/models';
 import { formatDateId } from '../../utils/formatters';
@@ -21,11 +22,11 @@ export const DocumentItemCard: React.FC<DocumentItemCardProps> = ({
 }) => {
   const openDocument = async () => {
     try {
-      if (!/^https?:\/\//i.test(doc.fileUrl.trim())) {
+      if (!doc.fileUrl.trim()) {
         hotToast.info('Dokumen belum tersedia', doc.title);
         return;
       }
-      await Linking.openURL(doc.fileUrl.trim());
+      await openApiFile(doc.fileUrl.trim());
     } catch {
       hotToast.error('Dokumen gagal dibuka', 'Periksa koneksi dan coba lagi.');
     }

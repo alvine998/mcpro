@@ -1,9 +1,9 @@
 const { env, resendConfigured } = require('../config/env');
 const { ApiError } = require('./http');
 
-async function sendEmail(to, subject, text, { idempotencyKey, attachments } = {}) {
+async function sendEmail(to, subject, text, { idempotencyKey, attachments, html } = {}) {
   if (!resendConfigured) throw new ApiError(503, 'Layanan email belum dikonfigurasi.');
-  const payload = { from: env.RESEND_FROM, to: [to], subject, text, ...(attachments && { attachments }) };
+  const payload = { from: env.RESEND_FROM, to: [to], subject, text, ...(html && { html }), ...(attachments && { attachments }) };
   let response;
   try {
     response = await fetch('https://api.resend.com/emails', {

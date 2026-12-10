@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { USE_DUMMY_API } from '../../services/apiClient';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { DefectItem } from '../../types/models';
 import { formatDateId } from '../../utils/formatters';
@@ -77,15 +78,17 @@ export const DefectCard: React.FC<DefectCardProps> = ({
           Target Perbaikan: {formatDateId(defect.targetFixDate)}
         </Text>
 
-        <AppButton
-          label={nextAction[defect.status]}
-          icon="sync"
-          variant="secondary"
-          compact
-          loading={saving}
-          onPress={updateStatus}
-          style={styles.btn}
-        />
+        {(USE_DUMMY_API || defect.status !== 'verified') && (
+          <AppButton
+            label={nextAction[defect.status]}
+            icon="sync"
+            variant="secondary"
+            compact
+            loading={saving}
+            onPress={updateStatus}
+            style={styles.btn}
+          />
+        )}
       </View>
     </SurfaceCard>
   );

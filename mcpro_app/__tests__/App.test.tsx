@@ -12,6 +12,9 @@ import { SplashScreen } from '../src/screens/SplashScreen';
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(),
 }));
+jest.mock('react-native-keychain', () => ({
+  getGenericPassword: jest.fn().mockResolvedValue(false),
+}));
 jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'Icon');
 jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
 jest.mock('react-native-safe-area-context', () => ({

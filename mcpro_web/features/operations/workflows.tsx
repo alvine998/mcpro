@@ -8,10 +8,11 @@ import { mutate, useData, useDebounce, useList } from "@/lib/apiClient";
 import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
 import type { Profile, Project, Unit } from "@/lib/models";
 import { ClusterFilter, EvidenceImage, ProjectFilter, UnitFilter, safeEvidenceUrl } from "./projects";
+import { PaymentEditor } from "./payment-editor";
 import { documentCategories, ticketStatuses, visitStatuses } from "./types";
 import type { Announcement, Payment, ProjectDocument, SiteVisit, Ticket, TicketStatus } from "./types";
 
-const channelNames: Record<string, string> = { push: "Notifikasi aplikasi", whatsapp: "WhatsApp", email: "Email" };
+const channelNames: Record<string, string> = { in_app: "Kotak masuk aplikasi", push: "Notifikasi push", whatsapp: "WhatsApp", email: "Email" };
 
 export function AnnouncementsPage() {
   const channels = useData<string[]>("/announcements/channels");
@@ -154,7 +155,7 @@ export function VisitsPage() {
   const [pending, setPending] = useState<string>();
   const visits = useList<SiteVisit>("/site-visits", { projectId, status, page, limit: 12, sortBy: "visitDate" });
 
-  async function decide(id: string, next: "confirmed" | "declined") {
+  async function decide(id: string, next: "confirmed" | "cancelled") {
     setPending(id);
     try { await mutate("patch", `/site-visits/${encodeURIComponent(id)}`, { status: next }); visits.reload(); }
     catch { /* API feedback is displayed by mutate. */ }
@@ -174,10 +175,10 @@ export function VisitsPage() {
           <tbody>{visits.data.map((visit) => <tr key={visit.id}>
             <th scope="row"><Link className="operation-table-link" href={`/units/${encodeURIComponent(visit.unitId)}`}>{visit.unitCode}</Link><small>{visit.buyerName}</small></th>
             <td>{fmtDate(visit.visitDate)}<small>{visit.timeSlot}</small></td><td>{fmtNumber(visit.visitorCount)} orang</td><td>{visit.notes || "—"}</td>
-            <td>{visit.status === "declined" ? <span className="status-badge status-red">Ditolak</span> : <StatusBadge status={visit.status} />}</td>
+            <td>{visit.status === "cancelled" ? <span className="status-badge status-red">Dibatalkan</span> : <StatusBadge status={visit.status} />}</td>
             <td>{visit.status === "requested" && <div className="operation-actions">
               <button type="button" className="button button-primary" disabled={Boolean(pending)} onClick={() => decide(visit.id, "confirmed")}><Check size={15} /> Konfirmasi</button>
-              <button type="button" className="button button-ghost" disabled={Boolean(pending)} onClick={() => decide(visit.id, "declined")}><X size={15} /> Tolak</button>
+              <button type="button" className="button button-ghost" disabled={Boolean(pending)} onClick={() => decide(visit.id, "cancelled")}><X size={15} /> Batalkan</button>
             </div>}</td>
           </tr>)}</tbody></table></div>
         <Pagination page={visits.pagination?.page ?? page} totalPages={visits.pagination?.totalPages ?? 1} onChange={setPage} />
@@ -186,8 +187,9 @@ export function VisitsPage() {
   </div>;
 }
 
-export function FinancePage() {
+export function FinancePage({ live }: { live: boolean }) {
   const [projectId, setProject] = useState("");
+  const [editing, setEditing] = useState<Payment | "new">();
   const [party, setParty] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -195,7 +197,11 @@ export function FinancePage() {
   const payments = useList<Payment>("/payments", { projectId, search, party, page, limit: 12, sortBy: "dueDate" });
 
   return <div className="stack">
-    <PageHeading title="Termin & Progres" description="Tinjau termin pembeli dan pencairan kontraktor berdasarkan progres yang disetujui PM." />
+    <PageHeading title="Termin & Progres" description="Kelola termin pembeli dan pencairan kontraktor berdasarkan progres yang disetujui PM."
+      actions={live && <button type="button" className="button button-primary" onClick={() => setEditing("new")}>Tambah termin</button>} />
+    {editing && <PaymentEditor key={editing === "new" ? editing : editing.id}
+      payment={editing === "new" ? undefined : editing} projectId={projectId}
+      onClose={() => setEditing(undefined)} onSaved={() => payments.reload()} />}
     <Panel title="Jadwal termin">
       <div className="filter-bar operation-toolbar">
         <Field label="Cari termin atau unit"><input type="search" placeholder="Contoh pembayaran struktur atau A-01" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></Field>
@@ -204,12 +210,13 @@ export function FinancePage() {
           <option value="buyer">Pembeli</option><option value="contractor">Kontraktor</option></select></Field>
       </div>
       <ListState loading={payments.loading} error={payments.error} empty={!payments.data.length} onRetry={payments.reload}>
-        <div className="table-wrap"><table className="data-table"><thead><tr><th>Termin</th><th>Unit</th><th>Milestone / progres valid</th><th>Jatuh tempo</th><th>Nominal</th><th>Status</th></tr></thead>
+        <div className="table-wrap"><table className="data-table"><thead><tr><th>Termin</th><th>Unit</th><th>Milestone / progres valid</th><th>Jatuh tempo</th><th>Nominal</th><th>Status</th>{live && <th>Aksi</th>}</tr></thead>
           <tbody>{payments.data.map((payment) => <tr key={payment.id}>
             <th scope="row">{payment.label}<small>{payment.party === "contractor" ? "Kontraktor" : "Pembeli"}</small></th>
             <td><Link className="operation-table-link" href={`/units/${encodeURIComponent(payment.unitId)}`}>{payment.unitCode || payment.unitId}</Link></td>
             <td>{payment.linkedMilestone}<div className="operation-progress"><strong>{fmtNumber(payment.validatedProgress ?? 0, 1)}%</strong><ProgressBar value={payment.validatedProgress ?? 0} /></div></td>
             <td>{fmtDate(payment.dueDate)}</td><td className="operation-nowrap">{fmtMoney(payment.amount)}</td><td><StatusBadge status={payment.status} /></td>
+            {live && <td><button type="button" className="button button-ghost" onClick={() => setEditing(payment)}>Kelola</button></td>}
           </tr>)}</tbody></table></div>
         <Pagination page={payments.pagination?.page ?? page} totalPages={payments.pagination?.totalPages ?? 1} onChange={setPage} />
       </ListState>

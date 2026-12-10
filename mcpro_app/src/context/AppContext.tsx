@@ -4,12 +4,25 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { hotToast } from '../components/common/HotToast';
-import { USE_DUMMY_API } from '../services/apiClient';
+import {
+  API_BASE_URL,
+  apiErrorMessage,
+  setSessionExpiredHandler,
+  USE_DUMMY_API,
+} from '../services/apiClient';
 import { buildTrackerService } from '../services/buildTrackerService';
 import {
+  closeSession,
+  restoreSession,
+  saveSessionProfile,
+} from '../services/mobileSession';
+import { discardQueueItem, setQueueActor } from '../services/offlineQueue';
+import {
+  ApiResponse,
   AppNotification,
   ComplaintTicket,
   DailyFieldReport,
@@ -53,18 +66,22 @@ interface AppContextValue {
   logout: () => void;
   switchRoleDemo: (role: UserRole) => Promise<void>;
   toggleOfflineMode: () => Promise<void>;
-  refreshAllData: (roleOverride?: UserRole) => Promise<void>;
+  refreshAllData: () => Promise<void>;
   updateProfile: (profile: UserProfile) => Promise<void>;
   updateMilestoneProgress: (params: {
     unitId: string;
     milestoneId: string;
     subItemIdsCompleted: string[];
+    attachmentIds?: string[];
     progressPercent: number;
     notes: string;
     updateDate: string;
   }) => Promise<boolean>;
   bulkUpdateBlock: (params: {
     blockName: string;
+    projectId?: string;
+    clusterId?: string;
+    timezone?: string;
     stageOrder: number;
     progressPercent: number;
     notes: string;
@@ -78,6 +95,8 @@ interface AppContextValue {
     takenAt: string;
     coordinate: GeoCoordinate;
     imageUrl: string;
+    fileName?: string;
+    fileType?: string;
   }) => Promise<boolean>;
   createTicket: (payload: {
     unitId: string;
@@ -104,10 +123,13 @@ interface AppContextValue {
   }) => Promise<boolean>;
   markAllNotificationsRead: () => Promise<void>;
   syncOfflineQueue: () => Promise<void>;
+  discardOfflineItem: (id: string) => Promise<void>;
   submitDailyReport: (payload: {
     reportDate: string;
     projectName: string;
     clusterName: string;
+    projectId?: string;
+    clusterId?: string;
     weather: DailyFieldReport['weather'];
     workerCount: number;
     activeUnitsCount: number;
@@ -146,118 +168,179 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [dailyReports, setDailyReports] = useState<DailyFieldReport[]>([]);
   const [defects, setDefects] = useState<DefectItem[]>([]);
 
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_OFFLINE_KEY)
-      .then(val => {
-        if (val === 'true') setIsOfflineMode(true);
-      })
-      .catch(() => {})
-      .finally(() => setIsInitializing(false));
+  const activeUser = useRef<UserProfile | null>(null);
+  const refreshVersion = useRef(0);
+  const syncing = useRef(false);
+
+  const clearUser = useCallback(() => {
+    activeUser.current = null;
+    refreshVersion.current += 1;
+    setQueueActor(null);
+    setUser(null);
+    setIsLoading(false);
+    setUnits([]);
+    setMedia([]);
+    setDocuments([]);
+    setPayments([]);
+    setTickets([]);
+    setVisits([]);
+    setNotifications([]);
+    setOfflineQueue([]);
+    setDailyReports([]);
+    setDefects([]);
   }, []);
 
-  const refreshAllData = useCallback(
-    async (roleOverride?: UserRole) => {
-      const activeRole = roleOverride ?? user?.role ?? 'buyer';
-      setIsLoading(true);
+  const refreshAllData = useCallback(async () => {
+    const current = activeUser.current;
+    if (!current) return;
+    const attempt = ++refreshVersion.current;
+    const stillCurrent = () => refreshVersion.current === attempt;
+    const field = current.role === 'field_supervisor';
+    const unitCacheKey = `mcpro:field-units:${API_BASE_URL}:${current.id}`;
+    setIsLoading(true);
+    const read = async <T,>(
+      load: () => Promise<ApiResponse<T>>,
+      apply: (data: T) => void,
+    ) => {
+      const result = await load();
+      if (stillCurrent() && result.success) apply(result.data);
+    };
+    const results = await Promise.allSettled([
+      read(buildTrackerService.fetchMedia, setMedia),
+      read(buildTrackerService.fetchNotifications, setNotifications),
+      read(
+        () => buildTrackerService.fetchUnits(current.role),
+        value => {
+          setUnits(value);
+          if (field && !USE_DUMMY_API) {
+            AsyncStorage.setItem(unitCacheKey, JSON.stringify(value)).catch(
+              () => {},
+            );
+          }
+        },
+      ).catch(async error => {
+        if (field && !USE_DUMMY_API) {
+          const cache = await AsyncStorage.getItem(unitCacheKey).catch(
+            () => null,
+          );
+          if (cache && stillCurrent()) setUnits(JSON.parse(cache));
+        }
+        throw error;
+      }),
+      ...(field
+        ? [
+            read(buildTrackerService.fetchOfflineQueue, setOfflineQueue),
+            read(buildTrackerService.fetchDailyReports, setDailyReports),
+            read(buildTrackerService.fetchDefects, setDefects),
+          ]
+        : [
+            read(buildTrackerService.fetchDocuments, setDocuments),
+            read(buildTrackerService.fetchPayments, setPayments),
+            read(buildTrackerService.fetchTickets, setTickets),
+            read(buildTrackerService.fetchVisits, setVisits),
+          ]),
+    ]);
+    if (!stillCurrent()) return;
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed?.status === 'rejected') {
+      hotToast.error(
+        'Sebagian data gagal dimuat',
+        apiErrorMessage(failed.reason),
+      );
+    }
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    setSessionExpiredHandler(() => {
+      clearUser();
+      closeSession(false).catch(() => {});
+      hotToast.info('Sesi berakhir', 'Silakan masuk kembali.');
+    });
+    async function initialize() {
       try {
-        const [
-          unitsRes,
-          mediaRes,
-          docsRes,
-          payRes,
-          ticketsRes,
-          visitsRes,
-          notifRes,
-          queueRes,
-          reportsRes,
-          defectsRes,
-        ] = await Promise.all([
-          buildTrackerService.fetchUnits(activeRole),
-          buildTrackerService.fetchMedia(),
-          buildTrackerService.fetchDocuments(),
-          buildTrackerService.fetchPayments(),
-          buildTrackerService.fetchTickets(),
-          buildTrackerService.fetchVisits(),
-          buildTrackerService.fetchNotifications(),
-          buildTrackerService.fetchOfflineQueue(),
-          buildTrackerService.fetchDailyReports(),
-          buildTrackerService.fetchDefects(),
-        ]);
-
-        setUnits(unitsRes.data);
-        setMedia(mediaRes.data);
-        setDocuments(docsRes.data);
-        setPayments(payRes.data);
-        setTickets(ticketsRes.data);
-        setVisits(visitsRes.data);
-        setNotifications(notifRes.data);
-        setOfflineQueue(queueRes.data);
-        setDailyReports(reportsRes.data);
-        setDefects(defectsRes.data);
+        const offline = await AsyncStorage.getItem(STORAGE_OFFLINE_KEY);
+        if (offline === 'true' && mounted) setIsOfflineMode(true);
       } catch {
-        hotToast.error(
-          'Gagal Memuat Data',
-          'Periksa koneksi atau coba beberapa saat lagi.',
-        );
-      } finally {
-        setIsLoading(false);
+        // The app can still start with online mode.
       }
-    },
-    [user?.role],
-  );
+      try {
+        const session = USE_DUMMY_API ? null : await restoreSession();
+        if (session && mounted) {
+          activeUser.current = session.user;
+          setQueueActor(session.user.id);
+          setUser(session.user);
+          refreshAllData();
+        }
+      } catch {
+        // Sign-in remains available if the saved session cannot be restored.
+      } finally {
+        if (mounted) setIsInitializing(false);
+      }
+    }
+    initialize();
+    return () => {
+      mounted = false;
+      setSessionExpiredHandler();
+    };
+  }, [clearUser, refreshAllData]);
 
-  const requestOtp = async (email: string): Promise<boolean> => {
-    const res = await buildTrackerService.requestOtp(email);
-    hotToast.fromApiResponse(
-      res.toastType,
-      res.success ? 'OTP Terkirim' : 'Gagal Kirim OTP',
-      res.message,
-    );
-    return res.success;
+  const perform = async <T,>(
+    title: string,
+    work: () => Promise<ApiResponse<T>>,
+    after?: (data: T) => void | Promise<void>,
+  ): Promise<boolean> => {
+    try {
+      const result = await work();
+      if (result.message)
+        hotToast.fromApiResponse(result.toastType, title, result.message);
+      if (result.success) await after?.(result.data);
+      return result.success;
+    } catch (error) {
+      hotToast.error(title, apiErrorMessage(error));
+      return false;
+    }
   };
 
-  const loginWithOtp = async (
-    email: string,
-    otp: string,
-    role: UserRole,
-  ): Promise<boolean> => {
+  const requestOtp = (email: string) =>
+    perform<unknown>('Kode OTP', () => buildTrackerService.requestOtp(email));
+
+  const loginWithOtp = async (email: string, otp: string, role: UserRole) => {
     setIsLoading(true);
     try {
-      const res = await buildTrackerService.verifyOtpLogin(email, otp, role);
-      hotToast.fromApiResponse(
-        res.toastType,
-        res.success ? 'Login Berhasil' : 'Verifikasi Gagal',
-        res.message,
+      return await perform(
+        'Masuk',
+        () => buildTrackerService.verifyOtpLogin(email, otp, role),
+        async ({ user: profile }) => {
+          activeUser.current = profile;
+          setUser(profile);
+          await refreshAllData();
+        },
       );
-      if (res.success) {
-        setUser(res.data.user);
-        await refreshAllData(role);
-      }
-      return res.success;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = () => {
-    setUnits([]);
-    setUser(null);
-    hotToast.info('Keluar Perangkat', 'Sesi Anda telah diakhiri dengan aman.');
+  const logout = async () => {
+    clearUser();
+    if (!USE_DUMMY_API) {
+      setIsInitializing(true);
+      try {
+        await closeSession(true);
+      } catch (error) {
+        hotToast.info('Keluar perangkat', apiErrorMessage(error));
+      } finally {
+        setIsInitializing(false);
+      }
+    }
   };
 
   const switchRoleDemo = async (role: UserRole) => {
     if (!USE_DUMMY_API) return;
-
-    const res = await buildTrackerService.verifyOtpLogin('', '123456', role);
-    if (res.success) {
-      setUnits([]);
-      setUser(res.data.user);
-      await refreshAllData(role);
-      hotToast.info(
-        'Mode Peran Diganti',
-        `Aktif sebagai ${res.data.user.roleLabel}.`,
-      );
-    }
+    clearUser();
+    await loginWithOtp('', '123456', role);
   };
 
   const toggleOfflineMode = async () => {
@@ -269,163 +352,162 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     if (next) {
       hotToast.warning(
         'Mode Offline Aktif',
-        'Semua input progres & foto akan disimpan lokal dan tersinkron otomatis saat online.',
+        'Input lapangan disimpan di perangkat sampai disinkronkan.',
       );
     } else {
       hotToast.success(
-        'Koneksi Online Pulih',
-        'Anda dapat menyinkronkan antrian data lapangan sekarang.',
+        'Mode Online Aktif',
+        'Buka Sinkronisasi untuk mengirim antrean.',
       );
     }
   };
 
   const updateProfile = async (profile: UserProfile) => {
-    const res = await buildTrackerService.updateProfile(profile);
-    if (res.success) {
-      setUser(res.data);
-    }
-    hotToast.fromApiResponse(res.toastType, 'Profil Akun', res.message);
+    await perform(
+      'Profil akun',
+      () => buildTrackerService.updateProfile(profile),
+      updated => {
+        if (activeUser.current?.id !== updated.id) return;
+        activeUser.current = updated;
+        setUser(updated);
+        if (!USE_DUMMY_API) saveSessionProfile(updated).catch(() => {});
+      },
+    );
   };
+
+  async function updateField(
+    title: string,
+    work: () => Promise<ApiResponse<unknown>>,
+  ) {
+    const current = activeUser.current;
+    const saved = await perform<unknown>(title, work);
+    if (activeUser.current?.id !== current?.id) return false;
+    if (!USE_DUMMY_API) {
+      await perform(
+        'Antrean sinkronisasi',
+        buildTrackerService.fetchOfflineQueue,
+        setOfflineQueue,
+      );
+    }
+    if (saved && !isOfflineMode) await refreshAllData();
+    if (saved && isOfflineMode && USE_DUMMY_API) await refreshAllData();
+    return saved;
+  }
 
   const updateMilestoneProgress: AppContextValue['updateMilestoneProgress'] =
-    async params => {
-      const res = await buildTrackerService.updateMilestoneProgress({
-        ...params,
-        isOfflineMode,
-      });
-      hotToast.fromApiResponse(
-        res.toastType,
-        res.data.queuedOffline ? 'Tersimpan Offline' : 'Progres Diperbarui',
-        res.message,
+    params =>
+      updateField('Progres unit', () =>
+        buildTrackerService.updateMilestoneProgress({
+          ...params,
+          isOfflineMode,
+          unitCode: units.find(unit => unit.id === params.unitId)?.code,
+        }),
       );
-      if (res.success) {
-        await refreshAllData('field_supervisor');
-      }
-      return res.success;
-    };
 
-  const bulkUpdateBlock: AppContextValue['bulkUpdateBlock'] = async params => {
-    const res = await buildTrackerService.bulkUpdateBlockProgress({
-      ...params,
-      isOfflineMode,
-    });
-    hotToast.fromApiResponse(res.toastType, 'Update Massal Blok', res.message);
-    if (res.success) {
-      await refreshAllData('field_supervisor');
-    }
-    return res.success;
-  };
-
-  const uploadGeotagPhoto: AppContextValue['uploadGeotagPhoto'] =
-    async params => {
-      const res = await buildTrackerService.uploadGeotagMedia({
-        ...params,
-        isOfflineMode,
-      });
-      hotToast.fromApiResponse(
-        res.toastType,
-        isOfflineMode
-          ? 'Foto Masuk Antrian Offline'
-          : 'Foto Bergeotag Tersimpan',
-        res.message,
-      );
-      if (res.success) {
-        await refreshAllData('field_supervisor');
-      }
-      return res.success;
-    };
-
-  const createTicket: AppContextValue['createTicket'] = async payload => {
-    const res = await buildTrackerService.createTicket(payload);
-    hotToast.fromApiResponse(res.toastType, 'Tiket Komplain', res.message);
-    if (res.success) {
-      await refreshAllData();
-    }
-    return res.success;
-  };
-
-  const requestSiteVisit: AppContextValue['requestSiteVisit'] =
-    async payload => {
-      const res = await buildTrackerService.requestSiteVisit(payload);
-      hotToast.fromApiResponse(res.toastType, 'Jadwal Kunjungan', res.message);
-      if (res.success) {
-        await refreshAllData();
-      }
-      return res.success;
-    };
-
-  const signHandover: AppContextValue['signHandover'] = async params => {
-    const res = await buildTrackerService.signDigitalHandover(params);
-    hotToast.fromApiResponse(
-      res.toastType,
-      'Serah Terima Digital',
-      res.message,
+  const bulkUpdateBlock: AppContextValue['bulkUpdateBlock'] = params =>
+    updateField('Progres blok', () =>
+      buildTrackerService.bulkUpdateBlockProgress({ ...params, isOfflineMode }),
     );
-    if (res.success) {
-      await refreshAllData();
-    }
-    return res.success;
-  };
+
+  const uploadGeotagPhoto: AppContextValue['uploadGeotagPhoto'] = params =>
+    updateField('Foto bergeotag', () =>
+      buildTrackerService.uploadGeotagMedia({ ...params, isOfflineMode }),
+    );
+
+  const createTicket: AppContextValue['createTicket'] = payload =>
+    perform(
+      'Tiket komplain',
+      () => buildTrackerService.createTicket(payload),
+      refreshAllData,
+    );
+
+  const requestSiteVisit: AppContextValue['requestSiteVisit'] = payload =>
+    perform(
+      'Jadwal kunjungan',
+      () => buildTrackerService.requestSiteVisit(payload),
+      refreshAllData,
+    );
+
+  const signHandover: AppContextValue['signHandover'] = params =>
+    perform(
+      'Serah terima digital',
+      () => buildTrackerService.signDigitalHandover(params),
+      refreshAllData,
+    );
 
   const markAllNotificationsRead = async () => {
-    const res = await buildTrackerService.markAllNotificationsRead();
-    setNotifications(res.data);
-    hotToast.fromApiResponse(res.toastType, 'Notifikasi', res.message);
+    const actor = activeUser.current?.id;
+    await perform(
+      'Notifikasi',
+      () => buildTrackerService.markAllNotificationsRead(),
+      value => {
+        if (activeUser.current?.id === actor) setNotifications(value);
+      },
+    );
   };
 
   const syncOfflineQueue = async () => {
     if (isOfflineMode) {
       hotToast.warning(
-        'Sedang Mode Offline',
-        'Nonaktifkan simulasi mode offline terlebih dahulu untuk menyinkronkan ke server.',
+        'Mode Offline Aktif',
+        'Aktifkan mode online untuk mengirim antrean.',
       );
       return;
     }
-    const res = await buildTrackerService.syncOfflineQueue();
-    setOfflineQueue(res.data);
-    hotToast.fromApiResponse(
-      res.toastType,
-      'Sinkronisasi Offline',
-      res.message,
-    );
+    if (syncing.current) return;
+    syncing.current = true;
+    try {
+      await perform(
+        'Sinkronisasi offline',
+        () => buildTrackerService.syncOfflineQueue(),
+        refreshAllData,
+      );
+    } finally {
+      syncing.current = false;
+    }
   };
 
-  const submitDailyReport: AppContextValue['submitDailyReport'] =
-    async payload => {
-      const res = await buildTrackerService.createDailyReport({
+  const discardOfflineItem = async (id: string) => {
+    if (!USE_DUMMY_API)
+      await perform(
+        'Antrean sinkronisasi',
+        () => discardQueueItem(id),
+        setOfflineQueue,
+      );
+  };
+
+  const submitDailyReport: AppContextValue['submitDailyReport'] = payload =>
+    updateField('Laporan harian', () =>
+      buildTrackerService.createDailyReport({ ...payload, isOfflineMode }),
+    );
+
+  const submitDefect: AppContextValue['submitDefect'] = payload =>
+    updateField('Temuan lapangan', () =>
+      buildTrackerService.createDefect({
         ...payload,
         isOfflineMode,
-      });
-      hotToast.fromApiResponse(res.toastType, 'Laporan Harian', res.message);
-      if (res.success) {
-        await refreshAllData('field_supervisor');
-      }
-      return res.success;
-    };
+        timezone: units.find(unit => unit.id === payload.unitId)?.timezone,
+      }),
+    );
 
-  const submitDefect: AppContextValue['submitDefect'] = async payload => {
-    const res = await buildTrackerService.createDefect({
-      ...payload,
-      isOfflineMode,
-    });
-    hotToast.fromApiResponse(res.toastType, 'Snagging / Defect', res.message);
-    if (res.success) {
-      await refreshAllData('field_supervisor');
-    }
-    return res.success;
-  };
-
-  const cycleDefectStatus = async (defectId: string) => {
-    const res = await buildTrackerService.cycleDefectStatus(defectId);
-    hotToast.fromApiResponse(res.toastType, 'Status Perbaikan', res.message);
-    if (res.success) {
-      await refreshAllData('field_supervisor');
-    }
+  const cycleDefectStatus = async (id: string) => {
+    const defect = defects.find(item => item.id === id);
+    if (!defect || (!USE_DUMMY_API && defect.status === 'verified')) return;
+    const status = {
+      open: 'fixing',
+      fixing: 'verified',
+      verified: 'open',
+    } as const;
+    await perform(
+      'Status perbaikan',
+      () => buildTrackerService.cycleDefectStatus(id, status[defect.status]),
+      refreshAllData,
+    );
   };
 
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
   const pendingSyncCount = offlineQueue.filter(
-    i => i.status === 'queued',
+    i => i.status === 'queued' || i.status === 'failed',
   ).length;
 
   return (
@@ -462,6 +544,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         signHandover,
         markAllNotificationsRead,
         syncOfflineQueue,
+        discardOfflineItem,
         submitDailyReport,
         submitDefect,
         cycleDefectStatus,

@@ -10,6 +10,7 @@ export function UnitScheduleBadge({
     completed: { label: 'Selesai', tone: 'success' },
     delayed: { label: `Terlambat ${delayDays} hari`, tone: 'danger' },
     on_track: { label: 'Sesuai jadwal', tone: 'success' },
+    not_started: { label: 'Belum dimulai', tone: 'neutral' },
   } as const;
 
   return <StatusBadge {...status[scheduleStatus]} />;

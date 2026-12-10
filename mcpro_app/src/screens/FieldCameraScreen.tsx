@@ -13,7 +13,7 @@ export function FieldCameraScreen() {
     <>
       <ScreenHeader
         title="Dokumentasi lokasi"
-        subtitle="Uji alur unggah dengan foto contoh dan koordinat unit"
+        subtitle="Ambil foto bergeotag dan pilih tahap konstruksi"
       />
       <RefreshableScrollView>
         {units.length > 0 ? (

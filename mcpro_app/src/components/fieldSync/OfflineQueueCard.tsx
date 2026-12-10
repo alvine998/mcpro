@@ -1,15 +1,17 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme/tokens';
 import { OfflineSyncItem } from '../../types/models';
 import { formatDateId } from '../../utils/formatters';
 import { moderateScale, scale } from '../../utils/responsive';
+import { AppButton } from '../common/AppButton';
 import { AppIcon } from '../common/AppIcon';
 import { SurfaceCard } from '../common/SurfaceCard';
 import { StatusBadge } from '../common/StatusBadge';
 
 interface OfflineQueueCardProps {
   item: OfflineSyncItem;
+  onDiscard?: () => void;
 }
 
 const ACTION_ICON: Record<OfflineSyncItem['actionType'], string> = {
@@ -17,13 +19,18 @@ const ACTION_ICON: Record<OfflineSyncItem['actionType'], string> = {
   geotag_photo: 'camera-marker-outline',
   daily_report: 'clipboard-text-clock-outline',
   defect_log: 'alert-decagram-outline',
+  bulk_progress: 'chart-line',
 };
 
-export const OfflineQueueCard: React.FC<OfflineQueueCardProps> = ({ item }) => {
+export const OfflineQueueCard: React.FC<OfflineQueueCardProps> = ({
+  item,
+  onDiscard,
+}) => {
   const statuses = {
     queued: { label: 'Menunggu', tone: 'warning' },
     syncing: { label: 'Sedang dikirim', tone: 'info' },
     synced: { label: 'Tersinkron', tone: 'success' },
+    failed: { label: 'Gagal', tone: 'danger' },
   } as const;
 
   return (
@@ -47,6 +54,20 @@ export const OfflineQueueCard: React.FC<OfflineQueueCardProps> = ({ item }) => {
           </View>
           <Text style={styles.summary}>{item.summary}</Text>
           <Text style={styles.meta}>{formatDateId(item.createdAt)}</Text>
+          {item.error && <Text style={styles.meta}>{item.error}</Text>}
+          {onDiscard && (
+            <AppButton
+              label="Hapus dari antrean"
+              compact
+              variant="secondary"
+              onPress={() =>
+                Alert.alert('Hapus dari antrean?', item.summary, [
+                  { text: 'Batal', style: 'cancel' },
+                  { text: 'Hapus', style: 'destructive', onPress: onDiscard },
+                ])
+              }
+            />
+          )}
         </View>
       </View>
     </SurfaceCard>

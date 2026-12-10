@@ -9,9 +9,9 @@ npm ci
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Pilih peran di halaman masuk, kirim OTP, lalu gunakan kode **123456**. Akun demo memakai domain `midland.demo`. Admin dan Owner dapat melihat seluruh proyek. PM, Marketing, dan Finance memakai cakupan proyek berbeda untuk pengujian akses.
+Buka [http://localhost:3000](http://localhost:3000). Dashboard memakai `mcpro_api` di `http://127.0.0.1:4000/api/v1` secara default. Jalankan [API dan migrasi MySQL](../mcpro_api/README.md) atau gunakan `./run.sh` dari root repositori setelah database siap. Masuk menggunakan OTP dari email akun terdaftar. Untuk login password internal di lingkungan lokal, aktifkan `MCPRO_PASSWORD_LOGIN=true` di web dan `AUTH_PASSWORD_ENABLED=true` di API.
 
-Mode demo menyimpan perubahan selama proses Next.js berjalan. Akun, proyek, tahapan, foto ilustrasi, dan antrian verifikasi sudah tersedia. Unduhan Excel/PDF dapat dibuka dengan aplikasi biasa. Undangan, siaran, dan jadwal tersimpan sebagai data simulasi pengiriman.
+Jalankan `MCPRO_DEMO=true npm run dev` untuk mode demo dengan akun `midland.demo` dan OTP `123456`. Mode demo menyimpan perubahan selama proses Next.js berjalan. Akun, proyek, tahapan, foto ilustrasi, dan antrian verifikasi sudah tersedia. Unduhan Excel/PDF dapat dibuka dengan aplikasi biasa. Undangan, siaran, dan jadwal tersimpan sebagai data simulasi pengiriman.
 
 ## Integrasi REST API
 
@@ -22,9 +22,9 @@ Atur variabel server berikut sebelum menjalankan aplikasi di staging atau produc
 | `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://api-staging.example.com/api/v1`. |
 | `MCPRO_WEB_ORIGIN` | Origin HTTPS dashboard untuk pemeriksaan origin dan cookie sesi, misalnya `https://staging.example.com`. |
 | `MCPRO_PASSWORD_LOGIN` | `true` jika endpoint login internal tersedia. Default menggunakan OTP email. |
-| `MCPRO_DEMO` | Gunakan `false` di staging dan production. Default aktif pada pengembangan lokal yang belum memiliki URL API. |
+| `MCPRO_DEMO` | Set `true` untuk mode demo lokal. Default memakai REST API. |
 
-Browser memanggil `/api/v1` pada origin dashboard. Next.js menyimpan token di cookie HttpOnly dan meneruskannya sebagai Bearer ke REST API. Backend mengembalikan peran serta cakupan dari `GET /users/me` dan menerapkan otorisasi setiap operasi. Logout menghapus cookie web. Pencabutan token di backend memerlukan kontrak logout dari layanan autentikasi.
+Browser memanggil `/api/v1` pada origin dashboard. Next.js menyimpan token di cookie HttpOnly dan meneruskannya sebagai Bearer ke REST API. Backend mengembalikan peran serta cakupan dari `GET /users/me` dan menerapkan otorisasi setiap operasi. Logout mencabut sesi API dan menghapus cookie web. Finance dapat membuat dan memperbarui termin serta mengunggah PDF invoice dan bukti bayar dari menu Termin.
 
 Daftar menerima `page`, `limit`, `search`, `sortBy`, `sortOrder`, dan filter tiap modul. Respons daftar memakai `data: []` serta `pagination: { page, limit, total, totalPages }`. Tipe dasar tersedia di [lib/models.ts](lib/models.ts). Rute dan contoh implementasi demo untuk modul yang membutuhkan kesepakatan tambahan tersedia di bawah.
 

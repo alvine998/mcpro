@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
+import { USE_DUMMY_API } from '../../services/apiClient';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { UserProfile } from '../../types/models';
 import { moderateScale } from '../../utils/responsive';
@@ -50,6 +51,7 @@ export const ProfileSettingsForm: React.FC<ProfileSettingsFormProps> = ({
         label="Nama lengkap"
         value={name}
         onChangeText={setName}
+        editable={USE_DUMMY_API}
         icon="account-outline"
       />
       <FormInput
@@ -77,7 +79,8 @@ export const ProfileSettingsForm: React.FC<ProfileSettingsFormProps> = ({
         <View style={styles.toggleText}>
           <Text style={styles.toggleTitle}>Notifikasi WhatsApp</Text>
           <Text style={styles.toggleSub}>
-            Terima laporan progres & pengumuman ke WhatsApp
+            Saya menyetujui penggunaan nomor ini untuk menerima progres dan
+            pengumuman melalui WhatsApp.
           </Text>
         </View>
         <Switch
@@ -108,7 +111,7 @@ export const ProfileSettingsForm: React.FC<ProfileSettingsFormProps> = ({
         icon="content-save-outline"
         onPress={handleSave}
         loading={saving}
-        disabled={!changed || !name.trim() || !phone.trim()}
+        disabled={!changed || !name.trim() || (waNotif && !phone.trim())}
         style={styles.saveBtn}
       />
     </SurfaceCard>

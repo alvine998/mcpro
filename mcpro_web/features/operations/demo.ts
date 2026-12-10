@@ -266,7 +266,7 @@ async function visitsHandler(ctx: DemoContext, store: OperationsStore) {
   const unit = visit && scopedUnit(ctx, visit.unitId);
   if (!visit || !unit) return fail("Permintaan kunjungan tidak ditemukan.", 404);
   const { status } = await ctx.json();
-  if (status !== "confirmed" && status !== "declined") return fail("Keputusan kunjungan tidak valid.", 422);
+  if (status !== "confirmed" && status !== "cancelled") return fail("Keputusan kunjungan tidak valid.", 422);
   if (visit.status !== "requested") return fail("Permintaan kunjungan sudah ditinjau.", 409);
   visit.status = status as keyof typeof visitStatuses;
   audit(ctx, "update", "site_visit", visit.id, unit.projectId);

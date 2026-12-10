@@ -8,6 +8,8 @@ import { UnitFilter } from '../components/common/UnitFilter';
 import { GalleryPhotoCard } from '../components/gallery/GalleryPhotoCard';
 import { GalleryViewer } from '../components/gallery/GalleryViewer';
 import { useAppContext } from '../context/AppContext';
+import { openApiFile } from '../services/fileAccess';
+import { hotToast } from '../components/common/HotToast';
 
 export function BuyerGalleryScreen() {
   const { media, units, isLoading } = useAppContext();
@@ -24,8 +26,19 @@ export function BuyerGalleryScreen() {
   const filtered = unitPhotos.filter(
     item => !activeStage || item.milestoneName === activeStage,
   );
-  const activeIndex = filtered.findIndex(item => item.id === openId);
-  const preview = filtered[activeIndex];
+  const previews = filtered.filter(item => item.mediaType === 'photo');
+  const activeIndex = previews.findIndex(item => item.id === openId);
+  const preview = previews[activeIndex];
+  const openMedia = (id: string) => {
+    const item = filtered.find(file => file.id === id);
+    if (item?.mediaType === 'video') {
+      openApiFile(item.imageUrl).catch(() =>
+        hotToast.error('Video gagal dibuka', 'Coba lagi dalam beberapa saat.'),
+      );
+    } else {
+      setOpenId(id);
+    }
+  };
 
   return (
     <>
@@ -56,15 +69,15 @@ export function BuyerGalleryScreen() {
         )}
         <SectionHeading
           title="Dokumentasi"
-          detail={`${filtered.length} foto`}
+          detail={`${filtered.length} file`}
         />
         {filtered.map(item => (
-          <GalleryPhotoCard key={item.id} item={item} onOpen={setOpenId} />
+          <GalleryPhotoCard key={item.id} item={item} onOpen={openMedia} />
         ))}
         {!filtered.length && (
           <EmptyState
             icon="image-multiple-outline"
-            title="Belum ada foto"
+            title="Belum ada dokumentasi"
             description="Dokumentasi progres unit akan tampil di sini."
             loading={isLoading}
           />
@@ -74,16 +87,16 @@ export function BuyerGalleryScreen() {
         <GalleryViewer
           item={preview}
           position={activeIndex + 1}
-          count={filtered.length}
+          count={previews.length}
           onClose={() => setOpenId(null)}
           onPrevious={
             activeIndex > 0
-              ? () => setOpenId(filtered[activeIndex - 1].id)
+              ? () => setOpenId(previews[activeIndex - 1].id)
               : undefined
           }
           onNext={
-            activeIndex + 1 < filtered.length
-              ? () => setOpenId(filtered[activeIndex + 1].id)
+            activeIndex + 1 < previews.length
+              ? () => setOpenId(previews[activeIndex + 1].id)
               : undefined
           }
         />

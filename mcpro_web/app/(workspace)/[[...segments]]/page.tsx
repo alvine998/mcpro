@@ -8,7 +8,7 @@ import { ProfilePage } from "@/features/auth/profile";
 import { Panel } from "@/components/ui";
 import { canAccess, permission } from "@/lib/access";
 import { masterLinks } from "@/lib/navigation";
-import { currentProfile, isWebUser } from "@/lib/server-api";
+import { currentProfile, demoMode, isWebUser } from "@/lib/server-api";
 
 export default async function WorkspacePage({ params }: PageProps<"/[[...segments]]">) {
   const [{ segments = [] }, profile] = await Promise.all([params, currentProfile()]);
@@ -27,5 +27,5 @@ export default async function WorkspacePage({ params }: PageProps<"/[[...segment
   if (section === "overview") return profile.role === "owner" ? <OwnerDashboard user={profile} /> : <InternalOverview user={profile} />;
   if (section === "profile") return <ProfilePage user={profile} />;
   if (section === "master" && id) return <AdminPage section={id} />;
-  return <OperationsPage section={section} id={id} profile={profile} />;
+  return <OperationsPage section={section} id={id} profile={profile} live={!demoMode()} />;
 }

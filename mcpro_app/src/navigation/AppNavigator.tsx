@@ -101,7 +101,7 @@ export function AppNavigator() {
     <View style={styles.main}>
       <View
         style={styles.main}
-        pointerEvents={showSplash ? 'none' : 'auto'}
+        pointerEvents={showSplash || isInitializing ? 'none' : 'auto'}
         accessibilityElementsHidden={showSplash}
         importantForAccessibility={showSplash ? 'no-hide-descendants' : 'auto'}
       >

@@ -6,10 +6,8 @@
 #   API_CMD="npm start" ./run.sh      # override how the API is launched
 #   WEB_CMD="npm run dev -- -p 3001" ./run.sh  # override the Web command
 #
-# The API folder currently only contains TODO_API.md (no runnable code yet),
-# so it is skipped with a notice until a package.json exists. Once the backend
-# is scaffolded, this same script will start it automatically.
-#
+# Set up the API environment, migrations and seed before starting the services.
+# The web app connects to the API on port 4000 in local development.
 # Press Ctrl+C to stop both services.
 # ---------------------------------------------------------------------------
 set -uo pipefail
