@@ -20,8 +20,8 @@ Per 10 Desember 2026, backend Express/MySQL menyertakan rute MVP, fase 2, dan mo
 - **Database & ORM**: `mysql2`, `sequelize`, `sequelize-cli` (migrations & seeders).
 - **Keamanan & Autentikasi**: `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit` (rate-limit OTP ketat sesuai PRD Bagian 8).
 - **Validasi**: `zod` atau `joi` untuk validasi request body/query/params.
-- **Media & Dokumen**: `multer`, `@aws-sdk/client-s3` (S3-compatible object storage + CDN), `sharp` (kompresi foto otomatis & verifikasi watermark).
-- **Notifikasi & Laporan**: `resend` / `nodemailer` (OTP Email & laporan mingguan), `firebase-admin` (FCM Push Notification), WhatsApp Gateway API, `pdfkit` / `puppeteer` (PDF report), `exceljs` (ekspor & impor Excel/CSV).
+- **Media & Dokumen**: `multer`, `@aws-sdk/client-s3` (Cloudflare R2 melalui API kompatibel S3), `sharp` (kompresi foto otomatis & verifikasi watermark).
+- **Notifikasi & Laporan**: Resend Email API (OTP, undangan, pengumuman, dan laporan mingguan), `firebase-admin` (FCM Push Notification), WhatsApp Gateway API, `pdfkit` / `puppeteer` (PDF report), `exceljs` (ekspor & impor Excel/CSV).
 - **Scheduler**: `node-cron` untuk pemeriksaan keterlambatan dan laporan mingguan Owner. Pengiriman notifikasi progres berjalan saat update disetujui.
 - **Logging**: `winston` / `pino` + `morgan`.
 
@@ -37,7 +37,7 @@ mcpro_api/
 │   ├── config/
 │   │   ├── database.js          # Koneksi Sequelize + mysql2 pool
 │   │   ├── env.js               # Validasi environment variables
-│   │   └── storage.js           # Konfigurasi S3-compatible bucket & CDN
+│   │   └── storage.js           # Konfigurasi bucket privat Cloudflare R2
 │   ├── models/                  # Sequelize models + associations (index.js)
 │   ├── migrations/              # Sequelize CLI migrations
 │   ├── seeders/                 # Seed peran, template 7 tahap, data demo
@@ -106,7 +106,7 @@ Respons JSON memakai format berikut agar `mcpro_app` dan `mcpro_web` dapat memba
 
 ### A. Autentikasi & Profil
 
-- [x] `POST /auth/request-otp` — Kirim OTP email (Resend/SMTP) dengan batas permintaan, masa berlaku, dan respons tanpa kode OTP atau `otpHint` demo.
+- [x] `POST /auth/request-otp` — Kirim OTP email melalui Resend dengan batas permintaan, masa berlaku, dan respons tanpa kode OTP atau `otpHint` demo.
 - [x] `POST /auth/verify-otp` — Verifikasi `{ email, otpCode }`, batasi percobaan, konsumsi OTP sekali pakai, lalu kembalikan `data: { user, token }`. Validasi pilihan `role` mobile terhadap akun, dan tentukan peran serta proyek yang diizinkan dari data server.
 - [x] `POST /auth/login-internal` — Login email & password opsional untuk tim internal/web.
 - [x] `GET /users/me` & `PUT /users/me` — Ambil profil dan izinkan perubahan nomor HP serta preferensi sesuai kebijakan akun. Kelola token perangkat untuk FCM.
@@ -133,7 +133,7 @@ Respons JSON memakai format berikut agar `mcpro_app` dan `mcpro_web` dapat memba
 
 ### D. Media Bergeotag, Dokumen, Tiket, Kunjungan & Serah Terima
 
-- [x] `GET /media` dan `POST /media/geotag` mendukung unggahan foto/video dengan cap waktu dan GPS, penyimpanan S3, unduhan terautentikasi, serta galeri terurut dan tersaring untuk buyer.
+- [x] `GET /media` dan `POST /media/geotag` mendukung unggahan foto/video dengan cap waktu dan GPS, penyimpanan privat Cloudflare R2, unduhan terautentikasi, serta galeri terurut dan tersaring untuk buyer.
 - [ ] Hubungkan kamera/GPS perangkat dan CDN privat pada lingkungan tujuan.
 - [x] `GET /documents`, `POST /documents`, `GET /payments` (S) — Dokumen per proyek/unit mencakup unggah, verifikasi, arsip, dan unduhan sesuai akses. Tampilkan jadwal/status termin buyer serta progres tervalidasi untuk Finance.
 - [x] `GET /tickets`, `POST /tickets`, `PATCH /tickets/:id` (S) — Pengajuan dengan foto, penugasan PIC, balasan, status, dan pelacakan SLA.

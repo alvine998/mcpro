@@ -1,29 +1,14 @@
-const nodemailer = require('nodemailer');
 const { Op } = require('sequelize');
-const { env } = require('../config/env');
+const { env, resendConfigured } = require('../config/env');
 const { db, models: m } = require('../models');
-const { decrypt } = require('./crypto');
+const { decrypt, digest } = require('./crypto');
+const { sendEmail } = require('./email');
 
-let transport;
 function channels() {
-  return ['in_app', ...(env.SMTP_HOST || env.MAIL_TRANSPORT === 'json' ? ['email'] : []),
+  return ['in_app', ...(resendConfigured ? ['email'] : []),
     ...(env.FIREBASE_ENABLED ? ['push'] : []), ...(env.WHATSAPP_GATEWAY_URL ? ['whatsapp'] : [])];
 }
-async function mail(to, subject, text, options = {}) {
-  if (!transport) {
-    if (!env.SMTP_HOST && env.MAIL_TRANSPORT !== 'json') {
-      const error = new Error('Layanan email belum dikonfigurasi.');
-      error.status = 503;
-      throw error;
-    }
-    transport = nodemailer.createTransport(env.MAIL_TRANSPORT === 'json' ? { jsonTransport: true } : {
-      host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_PORT === 465, requireTLS: env.SMTP_PORT !== 465,
-      auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined,
-      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
-    });
-  }
-  return transport.sendMail({ from: env.SMTP_FROM || 'midland@localhost.test', to, subject, text, ...options });
-}
+
 async function notify(recipientIds, event, transaction) {
   const users = await m.users.findAll({ where: { id: [...new Set(recipientIds)], is_active: true }, transaction });
   if (!users.length) return;
@@ -92,16 +77,23 @@ async function deliver(row) {
   const user = await m.users.findByPk(row.user_id);
   if (!user?.is_active) return;
   const payload = { ...row.payload, eventKey: row.event_key };
-  const report = payload.report ? await require('./reports').weeklyPdf() : null;
-  const messageId = require('./crypto').digest(user.id + ':' + row.event_key);
+  const messageId = digest(user.id + ':' + row.event_key);
   if (row.channel === 'email') {
-    await mail(user.email, payload.title, payload.body, {
-      messageId: '<' + messageId + '@mcpro.local>',
-      ...(report && { attachments: [{ filename: 'midland-weekly.pdf', content: report }] }),
+    let attachment = payload.emailAttachment;
+    if (payload.report && !attachment) {
+      const report = await require('./reports').weeklyPdf();
+      attachment = { filename: 'midland-weekly.pdf', content: report.toString('base64') };
+      // Retries with the same Resend key must send the same PDF bytes.
+      await row.update({ payload: { ...row.payload, emailAttachment: attachment } });
+    }
+    await sendEmail(user.email, payload.title, payload.body, {
+      idempotencyKey: 'mcpro/delivery/' + messageId,
+      ...(attachment && { attachments: [attachment] }),
     });
   } else if (row.channel === 'push' && user.push_notif) {
     await push(user, payload);
   } else if (row.channel === 'whatsapp' && user.wa_notif && user.consent_at && user.phone) {
+    const report = payload.report ? await require('./reports').weeklyPdf() : null;
     const response = await fetch(env.WHATSAPP_GATEWAY_URL, {
       method: 'POST', body: JSON.stringify({
         to: decrypt(user.phone), message: payload.title + '\n' + payload.body,
@@ -126,14 +118,18 @@ async function drain() {
   await Promise.all(claim.map(async row => {
     try {
       await deliver(row);
-      await row.update({ status: 'sent', sent_at: new Date(), last_error: null });
+      const { emailAttachment, ...payload } = row.payload ?? {};
+      await row.update({
+        status: 'sent', sent_at: new Date(), last_error: null, ...(emailAttachment && { payload }),
+      });
     } catch (error) {
+      const backoffMs = Math.min(3600, 15 * 2 ** (row.attempts - 1)) * 1000;
       await row.update({
         status: row.attempts >= 8 ? 'failed' : 'queued',
-        next_attempt_at: new Date(Date.now() + Math.min(3600, 15 * 2 ** (row.attempts - 1)) * 1000),
+        next_attempt_at: new Date(Date.now() + Math.max(backoffMs, error.retryAfterMs ?? 0)),
         last_error: String(error.code || error.name || 'DeliveryError').slice(0, 100),
       });
     }
   }));
 }
-module.exports = { channels, mail, notify, unitBuyers, projectStaff, drain };
+module.exports = { channels, notify, unitBuyers, projectStaff, drain };

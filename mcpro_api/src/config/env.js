@@ -19,17 +19,17 @@ const schema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   REQUIRE_HTTPS: flag(false),
   AUTH_PASSWORD_ENABLED: flag(false),
-  SMTP_HOST: optional,
-  SMTP_PORT: z.coerce.number().int().default(587),
-  SMTP_USER: optional,
-  SMTP_PASSWORD: optional,
-  SMTP_FROM: optional,
-  MAIL_TRANSPORT: z.enum(['smtp', 'json']).default('smtp'),
+  RESEND_API_KEY: z.string().trim().default(''),
+  RESEND_FROM: z.string().trim().default(''),
   LOCAL_STORAGE_DIR: z.string().default('.storage'),
+  R2_ACCOUNT_ID: z.string().trim().default(''),
+  R2_ACCESS_KEY_ID: z.string().trim().default(''),
+  R2_SECRET_ACCESS_KEY: z.string().trim().default(''),
+  R2_BUCKET_NAME: z.string().trim().default(''),
+  R2_JURISDICTION: z.enum(['default', 'eu', 'fedramp']).default('default'),
   S3_BUCKET: optional,
   S3_REGION: z.string().default('ap-southeast-3'),
   S3_ENDPOINT: optional,
-  S3_KMS_KEY_ID: optional,
   FIREBASE_ENABLED: flag(false),
   WHATSAPP_GATEWAY_URL: optional,
   WHATSAPP_GATEWAY_TOKEN: optional,
@@ -40,12 +40,21 @@ const schema = z.object({
   DEMO_PASSWORD: optional,
 });
 const env = schema.parse(process.env);
+const r2Settings = [env.R2_ACCOUNT_ID, env.R2_ACCESS_KEY_ID, env.R2_SECRET_ACCESS_KEY, env.R2_BUCKET_NAME];
+const r2Configured = r2Settings.every(Boolean);
+const resendConfigured = Boolean(env.RESEND_API_KEY && env.RESEND_FROM);
 
 function validateRuntime() {
   if (env.JWT_SECRET.length < 32) throw new Error('Set JWT_SECRET to at least 32 characters.');
   if (!/^[a-f0-9]{64}$/i.test(env.DATA_ENCRYPTION_KEY)) throw new Error('Set DATA_ENCRYPTION_KEY to 64 hexadecimal characters.');
-  if (env.NODE_ENV === 'production' && (!env.REQUIRE_HTTPS || !env.S3_BUCKET || !env.SMTP_HOST || !env.SMTP_FROM || env.MAIL_TRANSPORT !== 'smtp' || env.DEMO_SEED)) {
-    throw new Error('Production requires HTTPS, private S3 storage, SMTP and demo seeding disabled.');
+  if ((r2Settings.some(Boolean) && !r2Configured) || (r2Configured && !/^[a-f0-9]{32}$/i.test(env.R2_ACCOUNT_ID))) {
+    throw new Error('Set the R2 account ID, access key ID, secret access key and bucket name together.');
+  }
+  if ((env.RESEND_API_KEY || env.RESEND_FROM) && !resendConfigured) {
+    throw new Error('Set both RESEND_API_KEY and RESEND_FROM.');
+  }
+  if (env.NODE_ENV === 'production' && (!env.REQUIRE_HTTPS || !r2Configured || !resendConfigured || env.DEMO_SEED)) {
+    throw new Error('Production requires HTTPS, Cloudflare R2, Resend and demo seeding disabled.');
   }
 }
-module.exports = { env, validateRuntime };
+module.exports = { env, validateRuntime, r2Configured, resendConfigured };

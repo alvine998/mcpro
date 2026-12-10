@@ -1,4 +1,4 @@
-const { test, after } = require('node:test');
+const { test, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
@@ -12,7 +12,9 @@ const ExcelJS = require('exceljs');
 const storage = mkdtempSync(join(tmpdir(), 'mcpro-test-files-'));
 Object.assign(process.env, {
   NODE_ENV: 'test', JWT_SECRET: 'example-integration-test-secret-not-for-deployment',
-  DATA_ENCRYPTION_KEY: '1'.repeat(64), AUTH_PASSWORD_ENABLED: 'true', MAIL_TRANSPORT: 'json',
+  DATA_ENCRYPTION_KEY: '1'.repeat(64), AUTH_PASSWORD_ENABLED: 'true',
+  RESEND_API_KEY: 're_test_placeholder', RESEND_FROM: 'Midland <notifications@example.test>',
+  R2_ACCOUNT_ID: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', R2_BUCKET_NAME: '',
   LOCAL_STORAGE_DIR: storage, S3_BUCKET: '', JOBS_ENABLED: 'false', REQUIRE_HTTPS: 'false',
 });
 const pino = require('pino');
@@ -25,10 +27,24 @@ const { delays, weekly } = require('../src/jobs');
 const { drain } = require('../src/services/delivery');
 
 const otp = new Map();
-const app = createApp({
-  logger: pino({ level: process.env.TEST_LOG_LEVEL || 'silent' }),
-  sendOtp: (email, subject, message) => { otp.set(email, message.match(/\d{6}/)[0]); },
+const emails = [];
+const fetchFromNetwork = globalThis.fetch;
+let throttleReport = false;
+mock.method(globalThis, 'fetch', async (url, options) => {
+  if (url !== 'https://api.resend.com/emails') return fetchFromNetwork(url, options);
+  assert.equal(options.method, 'POST');
+  assert.equal(options.headers.Authorization, 'Bearer re_test_placeholder');
+  const body = JSON.parse(options.body);
+  assert.equal(body.from, 'Midland <notifications@example.test>');
+  if (body.subject === 'Kode OTP Midland') otp.set(body.to[0], body.text.match(/\d{6}/)[0]);
+  emails.push({ body, key: options.headers['Idempotency-Key'] });
+  if (throttleReport && body.attachments) {
+    throttleReport = false;
+    return Response.json({ name: 'rate_limit_exceeded' }, { status: 429, headers: { 'Retry-After': '60' } });
+  }
+  return Response.json({ id: randomUUID() });
 });
+const app = createApp({ logger: pino({ level: process.env.TEST_LOG_LEVEL || 'silent' }) });
 const server = app.listen(0, '127.0.0.1');
 const base = async () => {
   if (!server.listening) await once(server, 'listening');
@@ -123,7 +139,7 @@ test('MySQL pilot workflows', { skip: !process.env.MCPRO_INTEGRATION }, async t 
   const email = 'other-' + randomUUID() + '@example.test';
   const other = (await api('POST', '/users', { role: 'buyer', email, name: 'Buyer Kedua' }, admin, 201)).data;
   const otherBuyer = await otpLogin(email, 'buyer');
-  await api('POST', '/units/' + otherUnit.id + '/assign', { buyerIds: [other.id] }, admin);
+  await api('POST', '/units/' + otherUnit.id + '/assign', { buyerIds: [other.id], inviteChannel: 'email' }, admin);
   await t.test('buyer unit scoping and staff authorization', async () => {
     assert.deepEqual((await api('GET', '/units?role=owner', undefined, buyer)).data.map(row => row.id), [visible.id]);
     await api('GET', '/units/' + otherUnit.id, undefined, buyer, 404);
@@ -248,7 +264,7 @@ test('MySQL pilot workflows', { skip: !process.env.MCPRO_INTEGRATION }, async t 
     const ownerInbox = (await api('GET', '/notifications', undefined, owner)).data;
     assert.ok(ownerInbox.some(row => row.severity === 'critical' && row.category === 'ticket'));
     const count = (await api('POST', '/announcements', {
-      audience: 'unit', projectId: project.id, unitId: unit.id, title: 'Pemberitahuan', body: 'Atur jadwal kunjungan.', channels: ['in_app'],
+      audience: 'unit', projectId: project.id, unitId: unit.id, title: 'Pemberitahuan', body: 'Atur jadwal kunjungan.', channels: ['in_app', 'email'],
     }, pm, 201)).data.audienceCount;
     assert.equal(count, 1);
     const schedule = { enabled: true, dayOfWeek: new Date(day).getUTCDay(), time: '00:00', timezone: project.timezone, channels: ['email'] };
@@ -257,9 +273,25 @@ test('MySQL pilot workflows', { skip: !process.env.MCPRO_INTEGRATION }, async t 
     await weekly();
     const [delivery] = await m.notification_deliveries.findAll({ where: { event_key: 'weekly:' + day, channel: 'email' } });
     assert.ok(delivery);
+    throttleReport = true;
+    const attemptStartedAt = Date.now();
+    await drain();
+    await delivery.reload();
+    assert.equal(delivery.status, 'queued');
+    assert.equal(delivery.last_error, 'RESEND_rate_limit_exceeded');
+    assert.ok(delivery.next_attempt_at.getTime() >= attemptStartedAt + 60000);
+    await delivery.update({ next_attempt_at: new Date() });
     await drain();
     await delivery.reload();
     assert.equal(delivery.status, 'sent');
+    assert.equal(delivery.payload.emailAttachment, undefined);
+    const attempts = emails.filter(email => email.body.attachments);
+    assert.equal(attempts.length, 2);
+    assert.ok(emails.some(record => record.body.subject === 'Undangan Midland Build Tracker' && record.body.to[0] === email));
+    assert.ok(emails.some(record => record.body.subject === 'Pemberitahuan' && record.body.to[0] === email));
+    assert.match(attempts[0].key, /^mcpro\/delivery\/[a-f0-9]{64}$/);
+    assert.deepEqual(attempts[0], attempts[1]);
+    assert.equal(Buffer.from(attempts[0].body.attachments[0].content, 'base64').subarray(0, 4).toString(), '%PDF');
     assert.equal(await m.notification_deliveries.count({ where: { event_key: 'weekly:' + day } }), 1);
   });
   await t.test('100% approved progress issues one private BAST PDF', async () => {
