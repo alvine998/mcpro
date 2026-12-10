@@ -1,0 +1,134 @@
+services:
+  api-blue:
+    image: mcpro-api:blue
+    build:
+      context: .
+      target: runtime
+    env_file: .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      REQUIRE_HTTPS: "true"
+      TRUST_PROXY_HOPS: 1
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health/ready',{headers:{'X-Forwarded-Proto':'https'}}).then(r=>process.exit(Number(!r.ok))).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [app]
+
+  api-green:
+    image: mcpro-api:green
+    build:
+      context: .
+      target: runtime
+    env_file: .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      REQUIRE_HTTPS: "true"
+      TRUST_PROXY_HOPS: 1
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health/ready',{headers:{'X-Forwarded-Proto':'https'}}).then(r=>process.exit(Number(!r.ok))).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [app]
+
+  web-blue:
+    image: mcpro-web:blue
+    build:
+      context: ../mcpro_web
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      MCPRO_API_BASE_URL: http://proxy:8080/api/v1
+      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
+      MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
+      MCPRO_DEMO: "false"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(Number(!r.ok))).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks: [app]
+
+  web-green:
+    image: mcpro-web:green
+    build:
+      context: ../mcpro_web
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      MCPRO_API_BASE_URL: http://proxy:8080/api/v1
+      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
+      MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
+      MCPRO_DEMO: "false"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(Number(!r.ok))).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks: [app]
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      MCPRO_API_DOMAIN: ${MCPRO_API_DOMAIN:?set MCPRO_API_DOMAIN}
+      MCPRO_WEB_DOMAIN: ${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./ops/Caddyfile.blue-green:/etc/caddy/Caddyfile:ro
+      - ./ops/state:/etc/caddy/state:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [app]
+
+  migrate:
+    image: mcpro-api-tools:blue-green
+    build:
+      context: .
+      target: tools
+    profiles: [tools]
+    env_file: .env.production
+    environment:
+      NODE_ENV: production
+    command: ["sh", "-c", "npm run migrate && npm run seed"]
+    networks: [app]
+
+networks:
+  app:
+
+volumes:
+  caddy_data:
+  caddy_config:

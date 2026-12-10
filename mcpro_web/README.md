@@ -41,6 +41,8 @@ npm run build
 npm run start
 ```
 
-Untuk VPS Jakarta, jalankan Node.js 22 sebagai layanan dan tempatkan reverse proxy HTTPS di depan Next.js. Konfigurasikan origin dashboard, URL API, pengalihan HTTP ke HTTPS, batas ukuran unggahan, serta health monitoring. Konfirmasi cookie terlihat sebagai HttpOnly dan Secure di origin HTTPS.
+Untuk produksi Docker, image dibuat dari Dockerfile multi-stage dan memakai output standalone Next.js. Compose blue-green bersama API berada di [compose.blue-green.yaml](../mcpro_api/compose.blue-green.yaml); deployment dan konfigurasi domain dijelaskan di [panduan operasi API](../mcpro_api/README.md#staging-dan-pengoperasian). Container web menerima URL API internal melalui Caddy dan hanya mengekspos port-nya pada jaringan Docker.
+
+Untuk VPS Jakarta non-Docker, jalankan Node.js 22 sebagai layanan dan tempatkan reverse proxy HTTPS di depan Next.js. Konfigurasikan origin dashboard, URL API, pengalihan HTTP ke HTTPS, batas ukuran unggahan, serta health monitoring. Konfirmasi cookie terlihat sebagai HttpOnly dan Secure di origin HTTPS.
 
 Uji pilot dengan akun dan proyek staging bersama aplikasi lapangan dan Buyer. Periksa alur baseline, unggah, revisi, persetujuan, publikasi foto, notifikasi, audit, dan angka laporan. Uji target 4G dengan 20 proyek serta 3.000 unit, lalu validasi Chrome, Edge, Safari, dan Firefox pada desktop dan tablet sebelum UAT.
