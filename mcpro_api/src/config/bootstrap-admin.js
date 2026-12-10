@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { db, models: m } = require('../models');
 const { z, ensure, line } = require('../services/http');
-const { email } = require('../routes/auth');
+const { email } = require('../validators/account');
 
 async function bootstrap() {
   const input = z.object({

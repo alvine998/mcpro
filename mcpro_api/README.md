@@ -2,6 +2,10 @@
 
 API Express dan Sequelize untuk MySQL. Base URL lokal adalah `http://localhost:4000/api/v1`. Swagger UI tersedia di `/api/docs` dan spesifikasi OpenAPI 3.0 di `/api/openapi.json`. Status proses tersedia di `/health/live`, dengan pemeriksaan MySQL di `/health/ready`.
 
+## Struktur kode
+
+`src/routes` mendaftarkan method, path, skema validasi, hak akses, dan metadata OpenAPI. Handler di `src/controllers` membaca request tervalidasi dan menyusun respons. `src/services` memuat aturan dan transaksi yang dipakai lintas endpoint, termasuk publikasi progres dan sinkronisasi offline. Skema yang dipakai bersama ada di `src/validators`, autentikasi dan batas permintaan login ada di `src/middlewares`, dan model Sequelize ada di `src/models`.
+
 ## Pengembangan lokal
 
 Siapkan Node.js 22+, MySQL 8.4+, database kosong, dan akun MySQL dengan akses ke database tersebut. FFmpeg dan FFprobe diperlukan untuk unggahan video. Isi kredensial database dan dua secret yang berbeda pada `.env`. Gunakan `openssl rand -hex 32` untuk membuat masing-masing secret.

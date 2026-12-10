@@ -11,7 +11,7 @@
     "migrate": "sequelize-cli db:migrate",
     "seed": "sequelize-cli db:seed --seed 20261210000200-core-data.js",
     "test": "node --test",
-    "check": "find src test -name '*.js' -exec node --check {} +",
+    "check": "find src test -name '*.js' -print0 | xargs -0 -n 1 node --check",
     "seed:demo": "sequelize-cli db:seed --seed 20261210000300-demo-pilot.js",
     "admin:create": "node src/config/bootstrap-admin.js"
   },

@@ -48,6 +48,10 @@ async function findUnit(req, value, options = {}) {
 function unitJoin(req, extra = {}, nested = []) {
   return { association: 'unit', required: true, where: unitWhere(req, extra), include: nested };
 }
+const unitQueryFilter = (query = {}) => ({
+  ...(query.unitId && { id: query.unitId }), ...(query.projectId && { project_id: query.projectId }),
+});
+
 function canInspect(req) {
   return ['admin', 'pm', 'owner', 'field_supervisor'].includes(req.actor.role.code);
 }
@@ -59,4 +63,4 @@ async function audit(req, action, entity, row, transaction, before, after) {
     ip_address: req.ip,
   }, { transaction });
 }
-module.exports = { allow, scope, unitWhere, projectWhere, projectAccess, findUnit, unitJoin, canInspect, audit };
+module.exports = { allow, scope, unitWhere, projectWhere, projectAccess, findUnit, unitJoin, unitQueryFilter, canInspect, audit };
