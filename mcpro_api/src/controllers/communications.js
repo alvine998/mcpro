@@ -115,10 +115,11 @@ async function listNotifications(req, res) {
 
 async function markNotificationsRead(req, res) {
   const query = req.queryInput;
-  await m.notifications.update(
+  const [marked] = await m.notifications.update(
     { read_at: new Date() },
     { where: { user_id: req.actor.id, read_at: null } },
   );
+  await audit(req, "read_all_notifications", "notification", { id: req.actor.id }, undefined, null, { marked });
   const result = await m.notifications.findAndCountAll({
     where: { user_id: req.actor.id },
     ...page(query),

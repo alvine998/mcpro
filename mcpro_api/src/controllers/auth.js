@@ -52,6 +52,8 @@ function requestOtp(sendOtp = mail) {
       return row;
     });
     if (user) {
+      let delivered = true;
+      let transportError;
       try {
         const otpHtml = [
           '<!doctype html>',
@@ -87,6 +89,8 @@ function requestOtp(sendOtp = mail) {
           { html: otpHtml },
         );
       } catch (error) {
+        delivered = false;
+        transportError = error.code || error.name;
         await m.users.update(
           { otp_code_hash: null, otp_expires_at: null, otp_sent_at: null },
           {
@@ -94,10 +98,18 @@ function requestOtp(sendOtp = mail) {
           },
         );
         req.log?.warn(
-          { transportError: error.code || error.name },
+          { transportError },
           "OTP delivery failed",
         );
         // Keep the external response identical for known and unknown accounts.
+      }
+      try {
+        await audit({ ...req, actor: user }, "request_otp", "otp", user, undefined, null, {
+          delivered,
+          ...(transportError && { transportError }),
+        });
+      } catch (error) {
+        req.log?.warn({ errorName: error.name }, "OTP audit failed");
       }
     }
     return send(
@@ -246,14 +258,18 @@ async function updateProfile(req, res) {
 }
 
 async function registerDevice(req, res) {
+  const tokenDigest = digest(req.input.fcmToken);
   await upsertDevice(req, req.input.fcmToken);
+  await audit(req, "register_device", "device", { id: req.actor.id }, undefined, null, { tokenDigest });
   return send(res, { registered: true });
 }
 
 async function removeDevice(req, res) {
+  const tokenDigest = digest(req.input.fcmToken);
   await m.devices.destroy({
-    where: { user_id: req.actor.id, token_digest: digest(req.input.fcmToken) },
+    where: { user_id: req.actor.id, token_digest: tokenDigest },
   });
+  await audit(req, "remove_device", "device", { id: req.actor.id }, undefined, null, { tokenDigest });
   return send(res, { removed: true });
 }
 

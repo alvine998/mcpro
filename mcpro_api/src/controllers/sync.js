@@ -3,6 +3,7 @@ const { offlineKey } = require("../services/idempotency");
 const { syncProgress } = require("../services/progress");
 const { syncMedia } = require("../services/media");
 const { syncReport, syncDefect } = require("../services/field");
+const { audit } = require("../services/access");
 
 const operations = {
   progress_update: syncProgress,
@@ -62,10 +63,22 @@ async function syncBatch(req, res) {
       });
     }
   }
+  const synced = results.filter((result) => result.status === "synced").length;
+  const failed = results.length - synced;
+  await audit(req, "sync_batch", "sync", { id: req.actor.id }, undefined, null, {
+    total: results.length,
+    synced,
+    failed,
+    ...(failed && {
+      failedClientIds: results
+        .filter((result) => result.status === "failed")
+        .map((result) => result.clientOfflineId)
+        .filter(Boolean)
+        .slice(0, 20),
+    }),
+  });
   return send(res, results, {
-    toastType: results.some((result) => result.status === "failed")
-      ? "warning"
-      : "success",
+    toastType: failed ? "warning" : "success",
   });
 }
 

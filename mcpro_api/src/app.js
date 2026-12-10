@@ -27,7 +27,8 @@ function createApp(options = {}) {
   app.use(pinoHttp({
     ...(options.logger && { logger: options.logger }),
     genReqId: () => randomUUID(),
-    serializers: { req: req => ({ id: req.id, method: req.method, path: req.url.split('?')[0] }) },
+    // The mobile app sends X-Client-App; the web proxy strips it, so absence means web.
+    serializers: { req: req => ({ id: req.id, method: req.method, path: req.url.split('?')[0], client: req.headers['x-client-app'] || 'web' }) },
   }));
   app.use((req, res, next) => {
     if (env.REQUIRE_HTTPS && !req.secure && req.path !== '/health/live') return next(new ApiError(403, 'HTTPS diperlukan.'));

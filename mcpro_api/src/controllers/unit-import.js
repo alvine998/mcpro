@@ -4,6 +4,7 @@ const { db, models: m } = require("../models");
 const { ApiError, date, ensure, send } = require("../services/http");
 const { validateWorkbook } = require("../services/spreadsheets");
 const { createUnitRecord, findProjectOrThrow } = require("../services/units");
+const { audit } = require("../services/access");
 
 async function importUnits(req, res) {
   ensure(req.file, 422, "Pilih berkas Excel atau CSV.");
@@ -151,6 +152,13 @@ async function importUnits(req, res) {
       for (const item of valid) await createUnitRecord(req, item, transaction);
       report.imported = valid.length;
     }
+    await audit(req, "import_units", "unit_import", { id: projectId }, transaction, null, {
+      mode,
+      rows: rows.length,
+      validCount: valid.length,
+      errorCount: rows.length - valid.length,
+      imported: report.imported,
+    });
     return report;
   });
   return send(res, result, {
