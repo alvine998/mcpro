@@ -10,6 +10,8 @@ services:
       PORT: 4000
       REQUIRE_HTTPS: "true"
       TRUST_PROXY_HOPS: 1
+    ports:
+      - "127.0.0.1:4080:4000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -36,6 +38,8 @@ services:
       PORT: 4000
       REQUIRE_HTTPS: "true"
       TRUST_PROXY_HOPS: 1
+    ports:
+      - "127.0.0.1:4081:4000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -63,6 +67,8 @@ services:
       MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
+    ports:
+      - "127.0.0.1:3081:3000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -88,6 +94,8 @@ services:
       MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
+    ports:
+      - "127.0.0.1:3082:3000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -111,8 +119,6 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
-      - "3081:3081"
-      - "4080:4080"
     volumes:
       - ./ops/Caddyfile.blue-green:/etc/caddy/Caddyfile:ro
       - ./ops/state:/etc/caddy/state:ro
