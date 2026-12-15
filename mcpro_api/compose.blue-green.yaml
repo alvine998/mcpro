@@ -22,6 +22,8 @@ services:
       retries: 6
       start_period: 20s
     networks: [app]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   api-green:
     image: mcpro-api:green
@@ -46,6 +48,8 @@ services:
       retries: 6
       start_period: 20s
     networks: [app]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   web-blue:
     image: mcpro-web:blue
@@ -127,6 +131,8 @@ services:
       NODE_ENV: production
     command: ["sh", "-c", "npm run migrate && npm run seed"]
     networks: [app]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 networks:
   app:
