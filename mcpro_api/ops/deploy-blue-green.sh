@@ -115,6 +115,18 @@ write_routes() {
         header_up X-Forwarded-Proto https
     }
 }
+
+:4080 {
+    encode zstd gzip
+    reverse_proxy api-$slot:4000 {
+        header_up X-Forwarded-Proto https
+    }
+}
+
+:3081 {
+    encode zstd gzip
+    reverse_proxy web-$slot:3000
+}
 EOF
   mv "$temp_file" "$STATE_DIR/active.caddy"
 }

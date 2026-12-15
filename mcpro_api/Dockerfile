@@ -18,6 +18,6 @@ WORKDIR /app
 COPY --from=runtime-dependencies /app/node_modules ./node_modules
 COPY package*.json ./
 COPY src ./src
-EXPOSE 4000
+EXPOSE 4000 4080
 USER node
 CMD ["node", "src/server.js"]

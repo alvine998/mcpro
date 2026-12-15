@@ -107,6 +107,8 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+      - "3081:3081"
+      - "4080:4080"
     volumes:
       - ./ops/Caddyfile.blue-green:/etc/caddy/Caddyfile:ro
       - ./ops/state:/etc/caddy/state:ro
