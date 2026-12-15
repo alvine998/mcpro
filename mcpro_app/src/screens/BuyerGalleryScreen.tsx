@@ -43,7 +43,7 @@ export function BuyerGalleryScreen() {
   return (
     <>
       <ScreenHeader
-        title="Galeri progres"
+        title="Dokumentasi Proyek"
         subtitle="Dokumentasi pembangunan unit Anda"
       />
       <RefreshableScrollView>

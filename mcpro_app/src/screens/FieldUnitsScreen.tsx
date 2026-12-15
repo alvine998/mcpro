@@ -76,6 +76,7 @@ export function FieldUnitsScreen({
         />
         <FormInput
           label="Cari unit, proyek, atau pembeli"
+          placeholder="Cari kode unit, proyek, atau nama pembeli"
           value={query}
           onChangeText={setQuery}
           icon="magnify"

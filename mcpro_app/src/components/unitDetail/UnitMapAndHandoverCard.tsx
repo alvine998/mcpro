@@ -138,6 +138,7 @@ export function UnitMapAndHandoverCard({
                 <View style={styles.form}>
                   <FormInput
                     label="Nama lengkap penerima kunci"
+                    placeholder="Nama penerima kunci"
                     value={signerName}
                     onChangeText={setSignerName}
                     icon="draw-pen"
@@ -149,6 +150,7 @@ export function UnitMapAndHandoverCard({
                   />
                   <FormInput
                     label="Catatan serah terima"
+                    placeholder="Unit diterima dalam kondisi baik…"
                     value={notes}
                     onChangeText={setNotes}
                     icon="clipboard-text-outline"

@@ -129,6 +129,7 @@ export function BulkUpdateModal({
       )}
       <FormInput
         label="Progres (%)"
+        placeholder="Contoh: 60"
         value={percent}
         onChangeText={setPercent}
         keyboardType="number-pad"
@@ -136,6 +137,7 @@ export function BulkUpdateModal({
       />
       <FormInput
         label="Catatan (opsional)"
+        placeholder="Catatan pembaruan blok (opsional)"
         value={notes}
         onChangeText={setNotes}
         multiline

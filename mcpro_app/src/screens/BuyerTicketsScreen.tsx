@@ -33,7 +33,7 @@ export function BuyerTicketsScreen() {
   return (
     <>
       <ScreenHeader
-        title="Tiket bantuan"
+        title="Bantuan"
         subtitle="Ajukan dan pantau permintaan terkait unit Anda"
       />
       <RefreshableScrollView>

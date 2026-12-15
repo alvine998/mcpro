@@ -31,7 +31,7 @@ const buyerTabs: TabBarItem<BuyerTabName>[] = [
   },
   {
     key: 'BuyerGallery',
-    label: 'Galeri',
+    label: 'Dokumentasi Proyek',
     icon: 'image-multiple-outline',
     activeIcon: 'image-multiple',
   },
@@ -43,7 +43,7 @@ const buyerTabs: TabBarItem<BuyerTabName>[] = [
   },
   {
     key: 'BuyerTickets',
-    label: 'Tiket',
+    label: 'Bantuan',
     icon: 'ticket-confirmation-outline',
     activeIcon: 'ticket-confirmation',
   },

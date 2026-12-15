@@ -20,6 +20,7 @@ export interface FormInputProps {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
+  placeholder?: string;
   helperText?: string;
   icon?: string;
   keyboardType?: KeyboardTypeOptions;
@@ -35,6 +36,7 @@ export const FormInput: React.FC<FormInputProps> = ({
   label,
   value,
   onChangeText,
+  placeholder,
   helperText,
   icon,
   keyboardType = 'default',
@@ -70,6 +72,8 @@ export const FormInput: React.FC<FormInputProps> = ({
         <TextInput
           accessibilityLabel={label}
           accessibilityHint={helperText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType}

@@ -106,6 +106,7 @@ export function BuyerVisitModal({
       />
       <FormInput
         label="Jumlah pengunjung"
+        placeholder="Contoh: 2"
         value={visitorCount}
         onChangeText={setVisitorCount}
         icon="account-group-outline"
@@ -113,6 +114,7 @@ export function BuyerVisitModal({
       />
       <FormInput
         label="Catatan kunjungan (opsional)"
+        placeholder="Catatan untuk tim lapangan (opsional)"
         value={notes}
         onChangeText={setNotes}
         icon="note-text-outline"

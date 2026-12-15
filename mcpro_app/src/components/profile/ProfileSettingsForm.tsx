@@ -49,6 +49,7 @@ export const ProfileSettingsForm: React.FC<ProfileSettingsFormProps> = ({
 
       <FormInput
         label="Nama lengkap"
+        placeholder="Nama lengkap Anda"
         value={name}
         onChangeText={setName}
         editable={USE_DUMMY_API}
@@ -56,6 +57,7 @@ export const ProfileSettingsForm: React.FC<ProfileSettingsFormProps> = ({
       />
       <FormInput
         label="Nomor HP / WhatsApp"
+        placeholder="08xxxxxxxxxx"
         value={phone}
         onChangeText={setPhone}
         icon="phone-outline"

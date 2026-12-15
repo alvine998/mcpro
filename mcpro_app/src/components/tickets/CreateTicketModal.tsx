@@ -99,12 +99,14 @@ export function CreateTicketModal({
       />
       <FormInput
         label="Judul tiket"
+        placeholder="Contoh: Retak pada dinding kamar utama"
         value={title}
         onChangeText={setTitle}
         icon="text-short"
       />
       <FormInput
         label="Deskripsi"
+        placeholder="Jelaskan kendala atau permintaan Anda"
         value={description}
         onChangeText={setDescription}
         icon="text-box-outline"

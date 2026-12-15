@@ -9,7 +9,7 @@ Dokumentasi teknis dan arsitektur aplikasi mobile **Midland Build Tracker** (And
 - **Framework**: React Native `0.88.2` + TypeScript `6.0` (satu codebase untuk Android & iOS).
 - **Konsep UI/UX**: Ruang kerja setelah masuk menggunakan hijau Midland, latar hangat, kartu putih, dan navigasi bawah sesuai peran.
 - **Lokalisasi**: Bahasa Indonesia sebagai bahasa utama, format Rupiah (`Rp`), tanggal Indonesia (`DD Bulan YYYY`), dan zona waktu WIB.
-- **Tanpa Placeholder Input**: Seluruh `TextInput` setelah masuk menggunakan `FormInput` dengan label eksplisit di atas dan teks bantuan opsional di bawah — tanpa prop `placeholder`.
+- **Label & Placeholder Input**: Seluruh `TextInput` setelah masuk menggunakan `FormInput` dengan label eksplisit di atas, teks placeholder panduan di dalam kolom kosong (mis. contoh isi seperti `08xxxxxxxxxx` atau `Contoh: 60`), dan teks bantuan opsional di bawah.
 - **Select Date Picker**: Seluruh pemilihan tanggal menggunakan komponen kalender modal `DatePickerField`.
 
 ---

@@ -199,6 +199,7 @@ export const GeotagCameraPreview: React.FC<GeotagCameraPreviewProps> = ({
 
         <FormInput
           label="Keterangan Foto Lapangan"
+          placeholder="Tulis keterangan foto lapangan"
           value={caption}
           onChangeText={setCaption}
           icon="image-text"

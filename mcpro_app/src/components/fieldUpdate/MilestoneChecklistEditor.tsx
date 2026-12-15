@@ -210,6 +210,7 @@ export const MilestoneChecklistEditor: React.FC<
         </Text>
         <FormInput
           label="Progres tahap (%)"
+          placeholder="0–100"
           value={percent}
           onChangeText={setPercent}
           icon="percent"
@@ -228,6 +229,7 @@ export const MilestoneChecklistEditor: React.FC<
         />
         <FormInput
           label="Catatan pengawas (opsional)"
+          placeholder="Tulis catatan pengawas (opsional)"
           value={notes}
           onChangeText={setNotes}
           icon="clipboard-text-outline"

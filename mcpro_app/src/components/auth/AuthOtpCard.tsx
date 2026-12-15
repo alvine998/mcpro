@@ -155,6 +155,8 @@ export const AuthOtpCard: React.FC<AuthOtpCardProps> = ({
               </View>
               <TextInput
                 accessibilityLabel="Email terdaftar"
+                placeholder="nama@email.com"
+                placeholderTextColor={authColors.muted}
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect={false}

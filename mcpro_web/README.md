@@ -6,6 +6,7 @@ Dashboard progres pembangunan untuk Admin, Project Manager, Marketing, Finance, 
 
 ```sh
 npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
@@ -15,7 +16,7 @@ Jalankan `MCPRO_DEMO=true npm run dev` untuk mode demo dengan akun `midland.demo
 
 ## Integrasi REST API
 
-Atur variabel server berikut sebelum menjalankan aplikasi di staging atau production.
+Atur variabel server berikut sebelum menjalankan aplikasi di staging atau production. Untuk lokal, salin [.env.example](.env.example) ke `.env.local` lalu sesuaikan `MCPRO_API_BASE_URL`.
 
 | Variabel | Nilai |
 | --- | --- |

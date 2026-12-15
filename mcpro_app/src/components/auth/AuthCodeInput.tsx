@@ -26,6 +26,8 @@ export const AuthCodeInput: React.FC<AuthCodeInputProps> = ({
     <View>
       <TextInput
         accessibilityLabel={`Kode verifikasi ${OTP_LENGTH} digit`}
+        placeholder="000000"
+        placeholderTextColor={authColors.muted}
         autoCapitalize="none"
         autoComplete="one-time-code"
         autoCorrect={false}

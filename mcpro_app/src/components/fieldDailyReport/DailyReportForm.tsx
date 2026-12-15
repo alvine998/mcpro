@@ -144,6 +144,7 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
         <View style={styles.half}>
           <FormInput
             label="Jumlah pekerja"
+            placeholder="0"
             value={workerCount}
             onChangeText={setWorkerCount}
             icon="account-hard-hat"
@@ -153,6 +154,7 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
         <View style={styles.half}>
           <FormInput
             label="Unit dikerjakan"
+            placeholder="0"
             value={activeUnitsCount}
             onChangeText={setActiveUnitsCount}
             icon="home-city-outline"
@@ -163,6 +165,7 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
 
       <FormInput
         label="Kendala (opsional)"
+        placeholder="Tulis kendala di lokasi (opsional)"
         value={obstacles}
         onChangeText={setObstacles}
         icon="alert-circle-outline"
@@ -172,6 +175,7 @@ export const DailyReportForm: React.FC<DailyReportFormProps> = ({
 
       <FormInput
         label="Rencana besok (opsional)"
+        placeholder="Rencana pekerjaan besok (opsional)"
         value={notes}
         onChangeText={setNotes}
         icon="notebook-outline"

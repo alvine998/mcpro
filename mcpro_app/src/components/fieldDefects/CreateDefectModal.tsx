@@ -98,12 +98,14 @@ export function CreateDefectModal({
       />
       <FormInput
         label="Area temuan"
+        placeholder="Contoh: Dinding kamar mandi"
         value={area}
         onChangeText={setArea}
         icon="map-marker-outline"
       />
       <FormInput
         label="Deskripsi kerusakan"
+        placeholder="Jelaskan jenis dan lokasi kerusakan"
         value={description}
         onChangeText={setDescription}
         icon="text-box-outline"
