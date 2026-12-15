@@ -2,8 +2,8 @@
 # ---------------------------------------------------------------------------
 # deploy.sh — Deploy mcpro_api and mcpro_web using Docker Compose blue-green.
 #
-#   ./deploy.sh                  # deploy mcpro_api + mcpro_web (blue-green)
-#   ./deploy.sh --migrate        # run DB migrate & seed before deploying
+#   ./deploy.sh                  # run DB migrate & seed, then deploy (blue-green)
+#   ./deploy.sh --skip-migrate   # deploy without running DB migrate & seed
 #   ./deploy.sh --drain 60       # wait 60s before stopping previous slot
 #   ./deploy.sh --check          # validate environment and compose config only
 #   ./deploy.sh --status         # show active slot and container status
@@ -22,7 +22,7 @@ COMPOSE_FILE="$API_DIR/compose.blue-green.yaml"
 BLUE_GREEN_SCRIPT="$API_DIR/ops/deploy-blue-green.sh"
 STATE_FILE="$API_DIR/ops/state/active-slot"
 
-RUN_MIGRATE=false
+RUN_MIGRATE=true
 CHECK_ONLY=false
 SHOW_STATUS=false
 DRAIN_SECONDS="${DRAIN_SECONDS:-30}"
@@ -45,7 +45,8 @@ Usage: ./deploy.sh [options]
 Deploy mcpro_api and mcpro_web via blue-green Docker Compose.
 
 Options:
-  --migrate          Run database migrations and seed before deploying
+  --migrate          Run database migrations and seed before deploying (default)
+  --skip-migrate     Skip database migrations and seed before deploying
   --drain <seconds>  Drain period before stopping old slot (default: 30)
   --check            Validate prerequisites and compose config, then exit
   --status           Show active blue-green slot and service status
@@ -57,6 +58,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --migrate)
       RUN_MIGRATE=true
+      shift
+      ;;
+    --skip-migrate)
+      RUN_MIGRATE=false
       shift
       ;;
     --drain)
