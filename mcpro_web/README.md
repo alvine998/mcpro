@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Dashboard memakai `mcpro_api` di `http://127.0.0.1:4000/api/v1` secara default. Jalankan [API dan migrasi MySQL](../mcpro_api/README.md) atau gunakan `./run.sh` dari root repositori setelah database siap. Masuk menggunakan OTP dari email akun terdaftar. Untuk login password internal di lingkungan lokal, aktifkan `MCPRO_PASSWORD_LOGIN=true` di web dan `AUTH_PASSWORD_ENABLED=true` di API.
+Buka [http://localhost:3000](http://localhost:3000). Dashboard memakai `mcpro_api` yang dideploy di `https://mcpro-api.alvineitsolutions.com/api/v1` secara default (`MCPRO_API_BASE_URL` di `.env.local`, diteruskan proxy server-side `/api/v1`). Untuk API lokal, jalankan [API dan migrasi MySQL](../mcpro_api/README.md) atau gunakan `./run.sh` dari root repositori setelah database siap, lalu atur `MCPRO_API_BASE_URL=http://127.0.0.1:4000/api/v1`. Masuk menggunakan OTP dari email akun terdaftar. Untuk login password internal di lingkungan lokal, aktifkan `MCPRO_PASSWORD_LOGIN=true` di web dan `AUTH_PASSWORD_ENABLED=true` di API.
 
 Jalankan `MCPRO_DEMO=true npm run dev` untuk mode demo dengan akun `midland.demo` dan OTP `123456`. Mode demo menyimpan perubahan selama proses Next.js berjalan. Akun, proyek, tahapan, foto ilustrasi, dan antrian verifikasi sudah tersedia. Unduhan Excel/PDF dapat dibuka dengan aplikasi biasa. Undangan, siaran, dan jadwal tersimpan sebagai data simulasi pengiriman.
 
@@ -20,7 +20,7 @@ Atur variabel server berikut sebelum menjalankan aplikasi di staging atau produc
 
 | Variabel | Nilai |
 | --- | --- |
-| `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://api-staging.example.com/api/v1`. |
+| `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://mcpro-api.alvineitsolutions.com/api/v1`. Deployment Docker blue-green memakai `http://proxy:8080/api/v1` (listener internal Caddy) — lihat `compose.blue-green.yaml` di `mcpro_api`. |
 | `MCPRO_WEB_ORIGIN` | Origin HTTPS dashboard untuk pemeriksaan origin dan cookie sesi, misalnya `https://staging.example.com`. |
 | `MCPRO_PASSWORD_LOGIN` | `true` jika endpoint login internal tersedia. Default menggunakan OTP email. |
 | `MCPRO_DEMO` | Set `true` untuk mode demo lokal. Default memakai REST API. |

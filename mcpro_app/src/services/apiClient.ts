@@ -12,7 +12,7 @@ export const API_BASE_URL = (
   configuredUrl ||
   (__DEV__
     ? `http://${localHost}:4000/api/v1`
-    : 'https://api.midlandproperti.id/api/v1')
+    : 'https://mcpro-api.alvineitsolutions.com/api/v1')
 ).replace(/\/+$/, '');
 export const USE_DUMMY_API =
   typeof __MCPRO_DEMO__ === 'boolean' && __MCPRO_DEMO__;

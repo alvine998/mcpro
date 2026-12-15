@@ -112,11 +112,12 @@ Jalankan migrasi, seed, dan server sesuai [panduan mcpro_api](../mcpro_api/READM
 | --- | --- |
 | Emulator Android | `http://10.0.2.2:4000/api/v1` |
 | Simulator iOS | `http://localhost:4000/api/v1` |
+| Rilis (tanpa `MCPRO_API_BASE_URL`) | `https://mcpro-api.alvineitsolutions.com/api/v1` |
 
-Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run android` di terminal lain. Untuk iOS, jalankan `pod install` dari folder `ios`, lalu `npm run ios` dari `mcpro_app`. Untuk perangkat fisik atau staging, atur URL HTTPS saat menjalankan Metro atau membangun aplikasi rilis.
+Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run android` di terminal lain. Untuk iOS, jalankan `pod install` dari folder `ios`, lalu `npm run ios` dari `mcpro_app`. Untuk perangkat fisik, emulator, atau simulator yang ingin memakai API yang dideploy, atur URL HTTPS saat menjalankan Metro atau membangun aplikasi rilis.
 
 ```sh
-MCPRO_API_BASE_URL=https://api-staging.example.com/api/v1 npm start -- --reset-cache
+MCPRO_API_BASE_URL=https://mcpro-api.alvineitsolutions.com/api/v1 npm start -- --reset-cache
 ```
 
 Kode membaca URL saat bundle dibuat. Untuk mencoba data contoh, jalankan `MCPRO_DEMO=true npm start -- --reset-cache` dan masukkan OTP `123456`.
