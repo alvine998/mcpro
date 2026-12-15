@@ -63,7 +63,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
-      MCPRO_API_BASE_URL: http://proxy:8080/api/v1
+      MCPRO_API_BASE_URL: http://api-blue:4000/api/v1
       MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
@@ -90,7 +90,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
-      MCPRO_API_BASE_URL: http://proxy:8080/api/v1
+      MCPRO_API_BASE_URL: http://api-green:4000/api/v1
       MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
@@ -109,23 +109,6 @@ services:
       start_period: 30s
     networks: [app]
 
-  proxy:
-    image: caddy:2
-    restart: unless-stopped
-    environment:
-      MCPRO_API_DOMAIN: ${MCPRO_API_DOMAIN:?set MCPRO_API_DOMAIN}
-      MCPRO_WEB_DOMAIN: ${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./ops/Caddyfile.blue-green:/etc/caddy/Caddyfile:ro
-      - ./ops/state:/etc/caddy/state:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    networks: [app]
-
   migrate:
     image: mcpro-api-tools:blue-green
     build:
@@ -142,7 +125,3 @@ services:
 
 networks:
   app:
-
-volumes:
-  caddy_data:
-  caddy_config:

@@ -20,7 +20,7 @@ Atur variabel server berikut sebelum menjalankan aplikasi di staging atau produc
 
 | Variabel | Nilai |
 | --- | --- |
-| `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://mcpro-api.alvineitsolutions.com/api/v1`. Deployment Docker blue-green memakai `http://proxy:8080/api/v1` (listener internal Caddy) — lihat `compose.blue-green.yaml` di `mcpro_api`. |
+| `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://mcpro-api.alvineitsolutions.com/api/v1`. Deployment Docker blue-green memakai `http://api-blue:4000/api/v1` atau `http://api-green:4000/api/v1` sesuai slot, langsung melalui jaringan Docker — lihat `compose.blue-green.yaml` di `mcpro_api`. |
 | `MCPRO_WEB_ORIGIN` | Origin HTTPS dashboard untuk pemeriksaan origin dan cookie sesi, misalnya `https://staging.example.com`. |
 | `MCPRO_PASSWORD_LOGIN` | `true` jika endpoint login internal tersedia. Default menggunakan OTP email. |
 | `MCPRO_DEMO` | Set `true` untuk mode demo lokal. Default memakai REST API. |
@@ -42,7 +42,7 @@ npm run build
 npm run start
 ```
 
-Untuk produksi Docker, image dibuat dari Dockerfile multi-stage dan memakai output standalone Next.js. Compose blue-green bersama API berada di [compose.blue-green.yaml](../mcpro_api/compose.blue-green.yaml); deployment dan konfigurasi domain dijelaskan di [panduan operasi API](../mcpro_api/README.md#staging-dan-pengoperasian). Container web menerima URL API internal melalui Caddy dan hanya mengekspos port-nya pada jaringan Docker.
+Untuk produksi Docker, image dibuat dari Dockerfile multi-stage dan memakai output standalone Next.js. Compose blue-green bersama API berada di [compose.blue-green.yaml](../mcpro_api/compose.blue-green.yaml); deployment dan konfigurasi domain dijelaskan di [panduan operasi API](../mcpro_api/README.md#staging-dan-pengoperasian). Container web menerima URL API internal langsung dari container API pasangannya pada jaringan Docker. Di host, Nginx eksternal mengakses web dan API melalui port loopback yang dipublikasikan compose (`127.0.0.1:3081`/`4080` untuk blue, `3082`/`4081` untuk green).
 
 Untuk VPS Jakarta non-Docker, jalankan Node.js 22 sebagai layanan dan tempatkan reverse proxy HTTPS di depan Next.js. Konfigurasikan origin dashboard, URL API, pengalihan HTTP ke HTTPS, batas ukuran unggahan, serta health monitoring. Konfirmasi cookie terlihat sebagai HttpOnly dan Secure di origin HTTPS.
 

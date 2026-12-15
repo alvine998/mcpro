@@ -24,6 +24,9 @@ export function isWebUser(user: Profile | null | undefined): user is Profile {
   return Boolean(user && user.active !== false && webRoles.includes(user.role));
 }
 
+// Internal Docker calls reach the API directly with no proxy in between, so
+// upstream fetches must send X-Forwarded-Proto: https for the API's
+// REQUIRE_HTTPS check (trust proxy) to accept them.
 export function upstreamUrl(path: string[], query = "") {
   const root = process.env.MCPRO_API_BASE_URL ||
     (process.env.NODE_ENV === "development" ? "http://127.0.0.1:4000/api/v1" : "");
@@ -53,7 +56,7 @@ export const currentProfile = cache(async () => {
     return profile ? browserProfile(profile) : null;
   }
   const response = await fetch(upstreamUrl(["users", "me"]), {
-    cache: "no-store", redirect: "error", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    cache: "no-store", redirect: "error", headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-Forwarded-Proto": "https" },
     signal: AbortSignal.timeout(12000),
   });
   if (response.status === 401 || response.status === 403) return null;

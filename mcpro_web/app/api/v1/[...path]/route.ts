@@ -98,6 +98,7 @@ async function proxy(request: NextRequest, path: string[], token: string, isLogi
     if (value) headers.set(key, value);
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-Forwarded-Proto", "https");
   const init: RequestInit & { duplex?: "half" } = {
     method: request.method, headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(16000),
   };
@@ -145,7 +146,7 @@ async function handle(request: NextRequest, context: RouteContext<"/api/v1/[...p
     if (token && !isDemo) {
       try {
         const result = await fetch(upstreamUrl(path), {
-          method: "POST", headers: { Authorization: `Bearer ${token}` },
+          method: "POST", headers: { Authorization: `Bearer ${token}`, "X-Forwarded-Proto": "https" },
           cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
         });
         if (!result.ok && result.status !== 401) {
