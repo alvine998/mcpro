@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Field, Panel } from "@/components/ui";
+import { DatePicker, Field, Panel } from "@/components/ui";
 import { mutate, useData } from "@/lib/apiClient";
 import type { Unit } from "@/lib/models";
 import { ProjectFilter, safeEvidenceUrl, UnitFilter } from "./projects";
@@ -17,6 +17,7 @@ export function PaymentEditor({ payment, projectId: initialProject, onSaved, onC
   const [projectId, setProject] = useState(initialProject);
   const [unitId, setUnit] = useState(payment?.unitId ?? "");
   const [milestoneId, setMilestone] = useState(payment?.linkedMilestoneId ?? "");
+  const [dueDate, setDueDate] = useState(payment?.dueDate ?? "");
   const [busy, setBusy] = useState(false);
   const unit = useData<Unit>(unitId ? `/units/${encodeURIComponent(unitId)}` : null);
 
@@ -58,10 +59,10 @@ export function PaymentEditor({ payment, projectId: initialProject, onSaved, onC
         <UnitFilter required key={projectId} projectId={projectId} value={unitId} onChange={(id) => { setUnit(id); setMilestone(""); }} />
       </div> : <p>Unit {saved.unitCode}</p>}
       <div className="form-grid">
-        <Field label="Nama termin"><input required name="label" maxLength={160} defaultValue={saved?.label} /></Field>
-        <Field label="Nomor termin"><input required name="terminNumber" type="number" min="1" max="100" defaultValue={saved?.terminNumber ?? 1} /></Field>
-        <Field label="Nominal (Rp)"><input required name="amount" type="number" min="0" max="10000000000000" step="0.01" defaultValue={saved?.amount} /></Field>
-        <Field label="Jatuh tempo"><input required name="dueDate" type="date" defaultValue={saved?.dueDate} /></Field>
+        <Field label="Nama termin"><input required name="label" placeholder="Contoh Termin 1 - Uang muka" maxLength={160} defaultValue={saved?.label} /></Field>
+        <Field label="Nomor termin"><input required name="terminNumber" type="number" placeholder="Contoh 1" min="1" max="100" defaultValue={saved?.terminNumber ?? 1} /></Field>
+        <Field label="Nominal (Rp)"><input required name="amount" type="number" placeholder="Contoh 50000000" min="0" max="10000000000000" step="0.01" defaultValue={saved?.amount} /></Field>
+        <div><DatePicker label="Jatuh tempo" value={dueDate} onChange={setDueDate} required /><input type="hidden" name="dueDate" value={dueDate} /></div>
         <Field label="Pihak"><select name="party" defaultValue={saved?.party ?? "buyer"}>
           <option value="buyer">Pembeli</option><option value="contractor">Kontraktor</option>
         </select></Field>
@@ -80,7 +81,7 @@ export function PaymentEditor({ payment, projectId: initialProject, onSaved, onC
         const label = kind === "invoice" ? "Invoice tagihan" : "Bukti bayar";
         const link = (kind === "invoice" ? saved.invoiceUrl : saved.receiptUrl) ?? "";
         return <form key={kind} className="operation-actions" onSubmit={(event) => upload(event, kind)}>
-          <Field label={label}><input required name="file" type="file" accept="application/pdf,.pdf" /></Field>
+          <Field label={label} help="Pilih berkas PDF."><input required name="file" type="file" accept="application/pdf,.pdf" /></Field>
           <button type="submit" className="button button-secondary" disabled={busy}>Unggah PDF</button>
           {safeEvidenceUrl(link) && <a className="button button-ghost" href={link} target="_blank" rel="noreferrer">Buka {label.toLowerCase()}</a>}
         </form>;
