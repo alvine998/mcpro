@@ -85,14 +85,60 @@ compose up -d --no-deps "api-$TARGET_SLOT" "web-$TARGET_SLOT"
 wait_healthy "api-$TARGET_SLOT"
 wait_healthy "web-$TARGET_SLOT"
 
-printf '%s\n' "$TARGET_SLOT" > "$STATE_DIR/active-slot.tmp"
-mv "$STATE_DIR/active-slot.tmp" "$STATE_DIR/active-slot"
-
 case "$TARGET_SLOT" in
   blue) WEB_PORT=3081; API_PORT=4080 ;;
   green) WEB_PORT=3082; API_PORT=4081 ;;
 esac
-printf 'Point the external Nginx upstream at 127.0.0.1:%s (web) and 127.0.0.1:%s (api) for slot %s. Allowing %s seconds to switch and drain.\n' "$WEB_PORT" "$API_PORT" "$TARGET_SLOT" "$DRAIN_SECONDS"
+
+# Nginx integration: the active slot's ports are written to an upstream include file
+# (upstreams "mcpro_web" and "mcpro_api"), then Nginx is validated and reloaded.
+# Server blocks should use: proxy_pass http://mcpro_web;  /  proxy_pass http://mcpro_api;
+# See ops/nginx-mcpro.conf.example. Set NGINX_UPSTREAM_FILE="" to disable.
+NGINX_UPSTREAM_FILE="${NGINX_UPSTREAM_FILE-/etc/nginx/conf.d/mcpro-upstream.conf}"
+NGINX_TEST_CMD="${NGINX_TEST_CMD:-nginx -t}"
+NGINX_RELOAD_CMD="${NGINX_RELOAD_CMD:-systemctl reload nginx}"
+
+if [[ -n "$NGINX_UPSTREAM_FILE" ]]; then
+  NGINX_BACKUP=""
+  if [[ -f "$NGINX_UPSTREAM_FILE" ]]; then
+    NGINX_BACKUP="$STATE_DIR/mcpro-upstream.conf.rollback"
+    cp "$NGINX_UPSTREAM_FILE" "$NGINX_BACKUP"
+  fi
+
+  nginx_rollback() {
+    if [[ -n "$NGINX_BACKUP" ]]; then
+      cp "$NGINX_BACKUP" "$NGINX_UPSTREAM_FILE"
+    else
+      rm -f "$NGINX_UPSTREAM_FILE"
+    fi
+  }
+
+  cat > "$NGINX_UPSTREAM_FILE" <<EOF
+# Managed by ops/deploy-blue-green.sh — active slot: $TARGET_SLOT
+upstream mcpro_web { server 127.0.0.1:$WEB_PORT; keepalive 16; }
+upstream mcpro_api { server 127.0.0.1:$API_PORT; keepalive 16; }
+EOF
+
+  if ! bash -c "$NGINX_TEST_CMD"; then
+    nginx_rollback
+    printf 'Nginx rejected the new upstreams; restored the previous file. Old slot %s remains active.\n' "$ACTIVE_SLOT" >&2
+    exit 1
+  fi
+  if ! bash -c "$NGINX_RELOAD_CMD"; then
+    nginx_rollback
+    bash -c "$NGINX_RELOAD_CMD" || true
+    printf 'Nginx reload failed; restored the previous upstreams. Old slot %s remains active.\n' "$ACTIVE_SLOT" >&2
+    exit 1
+  fi
+  rm -f "$NGINX_BACKUP"
+  printf 'Nginx upstreams now point to slot %s (web 127.0.0.1:%s, api 127.0.0.1:%s).\n' "$TARGET_SLOT" "$WEB_PORT" "$API_PORT"
+else
+  printf 'Point the external Nginx upstream at 127.0.0.1:%s (web) and 127.0.0.1:%s (api) for slot %s.\n' "$WEB_PORT" "$API_PORT" "$TARGET_SLOT"
+fi
+
+printf '%s\n' "$TARGET_SLOT" > "$STATE_DIR/active-slot.tmp"
+mv "$STATE_DIR/active-slot.tmp" "$STATE_DIR/active-slot"
+printf 'Allowing %s seconds for requests to drain.\n' "$DRAIN_SECONDS"
 
 if [[ "$ACTIVE_SLOT" != none ]]; then
   sleep "$DRAIN_SECONDS"
