@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { Toasts } from "@/components/toasts";
 
 export const metadata: Metadata = {
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="id"><body>{children}<Toasts /></body></html>;
+  return <html lang="id"><body><NavigationProgress />{children}<Toasts /></body></html>;
 }

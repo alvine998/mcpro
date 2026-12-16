@@ -40,8 +40,8 @@ mock.method(globalThis, 'fetch', async (url, options) => {
     const code = body.text.match(/\d{6}/)[0];
     otp.set(body.to[0], code);
     assert.ok(body.html.includes(code));
-    assert.match(body.html, /Salin kode OTP/);
-    assert.match(body.html, /navigator\.clipboard\.writeText/);
+    assert.match(body.html, /user-select:\s*all/);
+    assert.doesNotMatch(body.html, /onclick=|navigator\.clipboard|<button/);
   }
   emails.push({ body, key: options.headers['Idempotency-Key'] });
   if (throttleReport && body.attachments) {

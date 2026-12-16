@@ -157,6 +157,8 @@ svg { flex-shrink: 0; }
 .progress-bar::-webkit-progress-bar { background: var(--border); }
 .progress-bar::-webkit-progress-value { background: var(--teal); border-radius: 10px; }
 .progress-bar::-moz-progress-bar { background: var(--teal); border-radius: 10px; }
+.nav-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; pointer-events: none; background: transparent; }
+.nav-progress-bar { width: 100%; height: 100%; background: linear-gradient(90deg, var(--teal), var(--gold-fill)); transform-origin: left center; transition: transform 180ms ease-out; box-shadow: 0 0 8px rgb(8 120 108 / .45); }
 .status-badge {
   display: inline-flex; align-items: center; max-width: 100%; gap: 6px; padding: 4px 8px; border-radius: 999px;
   font-size: .7rem; line-height: 1.4; font-weight: 640; border: 1px solid; white-space: nowrap;
