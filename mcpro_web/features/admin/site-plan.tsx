@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
   ListState,
   PageHeading,
@@ -15,6 +15,7 @@ import { useList } from "@/lib/apiClient";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import type { Media, Unit } from "@/lib/models";
 import { AdminDialog } from "./admin-dialog";
+import { SitePlots } from "./site-plots";
 import { SiteMap } from "./site-map";
 import { UnitListFilter, useAdminUnits } from "./unit-list-filter";
 
@@ -108,24 +109,18 @@ function PlotDetail({ unit, onClose }: { unit: Unit; onClose: () => void }) {
   );
 }
 
-export function SitePlanPage() {
+export function SitePlanPage({ adminId }: { adminId: string }) {
   const filter = useAdminUnits(24);
   const [selected, setSelected] = useState<Unit | null>(null);
   const [showMap, setShowMap] = useState(false);
-  const mesh = useId();
+  const [editing, setEditing] = useState(false);
   const { units, page, setPage } = filter;
   const groups = new Map<string, Unit[]>();
   for (const unit of units.data) {
-    const name = [
-      unit.projectName,
-      unit.clusterName,
-      unit.blockName && `Blok ${unit.blockName}`,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const entries = groups.get(name);
+    const key = JSON.stringify([adminId, unit.projectId, unit.clusterId]);
+    const entries = groups.get(key);
     if (entries) entries.push(unit);
-    else groups.set(name, [unit]);
+    else groups.set(key, [unit]);
   }
 
   return (
@@ -167,49 +162,36 @@ export function SitePlanPage() {
                 Pilih proyek untuk menampilkan posisi unit pada peta.
               </p>
             ))}
-          <div className="admin-site-plan">
-            <svg aria-hidden="true">
-              <defs>
-                <pattern
-                  id={mesh}
-                  width="24"
-                  height="24"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M 24 0 L 0 0 0 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                    opacity=".16"
-                  />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill={`url(#${mesh})`} />
-            </svg>
-            {/*  */}
-            <div className="admin-site-clusters">
-              {Array.from(groups, ([name, entries]) => (
-                <section className="admin-site-cluster" key={name}>
+          <div className="admin-actions">
+            <button className="button" type="button" aria-pressed={editing}
+              onClick={() => setEditing(!editing)}>
+              {editing ? "Selesai" : "Atur posisi"}
+            </button>
+            {editing && (
+              <p className="muted">
+                Seret unit atau gunakan tombol panah. Jika kotak terisi, kedua unit bertukar posisi.
+                Posisi tersimpan otomatis di browser ini.
+              </p>
+            )}
+          </div>
+          <div className="admin-site-plan mt-2">
+            {Array.from(groups, ([key, entries]) => {
+              const { projectName, clusterName, blockName } = entries[0];
+              const name = [projectName, clusterName, blockName && `Blok ${blockName}`]
+                .filter(Boolean).join(" · ");
+              return (
+                <section className="admin-site-cluster" key={key}>
                   <h3>{name || "Unit"}</h3>
-                  <div className="admin-site-plots">
-                    {entries.map((unit) => (
-                      <button
-                        className="admin-site-plot"
-                        type="button"
-                        key={unit.id}
-                        data-status={unit.scheduleStatus}
-                        aria-label={`Unit ${unit.code}, ${scheduleLabels[unit.scheduleStatus]}, progres ${unit.overallProgress}%`}
-                        onClick={() => setSelected(unit)}
-                      >
-                        <strong>{unit.code}</strong>
-                        <span>{fmtNumber(unit.overallProgress, 1)}%</span>
-                      </button>
-                    ))}
-                  </div>
+                  <SitePlots
+                    units={entries}
+                    storageKey={`mcpro:site-plan:${key}`}
+                    editing={editing}
+                    onChoose={setSelected}
+                    labels={scheduleLabels}
+                  />
                 </section>
-              ))}
-            </div>
+              );
+            })}
           </div>
           <Pagination
             page={page}
