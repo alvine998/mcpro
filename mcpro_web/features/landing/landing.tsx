@@ -6,15 +6,19 @@ import { useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import {
-  ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, Camera, ChartNoAxesCombined,
-  ClipboardCheck, FileChartColumn, House, Menu, Plus, X,
+  ArrowLeft, ArrowDown, CheckCircle2, Pause, Play, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, Camera, ChartNoAxesCombined,
+  ClipboardCheck, FileChartColumn, House, Mail, MapPin, Menu, MessageCircle, Phone, Plus, X,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
+import dusk from "@/public/construction.webp";
+import { Stages } from "./stages";
 import site from "@/public/construction-daylight.webp";
 import styles from "./landing.module.css";
 
+const propertySite = "https://midlandproperti.id";
+
 const links = [
-  ["beranda", "Beranda"], ["fitur", "Fitur"], ["cara-kerja", "Cara Kerja"], ["faq", "FAQ"],
+  ["beranda", "Beranda"], ["fitur", "Fitur"], ["tahapan", "Tahapan"], ["cara-kerja", "Cara Kerja"], ["faq", "FAQ"], ["kontak", "Kontak"],
 ];
 
 const units = [
@@ -37,14 +41,14 @@ const questions = [
   ["Bagaimana jika saya belum punya akun?", "Hubungi administrator Midland Properti untuk mendaftarkan akun dan mengatur akses proyek Anda."],
 ];
 
-function UnitPreview() {
+function UnitPreview({ onSelect }: { onSelect: () => void }) {
   const [selected, setSelected] = useState(2);
   const unit = units[selected];
 
   return <div className={styles.preview} role="group" aria-label="Contoh progres unit">
     {units.map(({ name }, index) => (
       <button key={name} type="button" className={styles.marker} aria-label={`Lihat contoh unit ${name}`}
-        aria-pressed={selected === index} onClick={() => setSelected(index)} />
+        aria-pressed={selected === index} onClick={() => { onSelect(); setSelected(index); }} />
     ))}
     <div className={styles.card} aria-live="polite">
       <div className={styles.unit}><House size={18} />Unit {unit.name}<span>Contoh</span></div>
@@ -55,6 +59,97 @@ function UnitPreview() {
   </div>;
 }
 
+const slides = [
+  {
+    title: <>Pantau progres<br />pembangunan<br /><em>lebih mudah.</em></>,
+    description: "Ikuti perkembangan setiap unit Midland Properti, dari fondasi hingga serah terima, dalam satu dashboard.",
+  },
+  {
+    title: <>Lihat kondisi<br />unit lewat<br /><em>foto lapangan.</em></>,
+    description: "Bandingkan foto pekerjaan dari waktu ke waktu untuk melihat perubahan di setiap unit.",
+  },
+  {
+    title: <>Periksa hasil<br />kerja sebelum<br /><em>menyetujui.</em></>,
+    description: "Cocokkan laporan pengawas dengan bukti foto. Minta perbaikan jika pekerjaan belum sesuai.",
+  },
+];
+
+function Hero() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const start = useRef<number | null>(null);
+  const advance = (step: number) => setIndex(current => (current + step + slides.length) % slides.length);
+
+  useEffect(() => {
+    if (paused) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setInterval(() => {
+      if (!motion.matches && !document.hidden && window.scrollY < 250) advance(1);
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  function move(step: number) {
+    setPaused(true);
+    advance(step);
+  }
+
+  return <section className={styles.hero} aria-label="Sorotan MCPRO" aria-roledescription="karusel"
+    onFocus={event => { if (!event.target.closest("[data-playback]")) setPaused(true); }}
+    onKeyDown={event => {
+      if (event.key === "ArrowLeft") move(-1);
+      if (event.key === "ArrowRight") move(1);
+    }}
+    onTouchStart={event => { start.current = event.touches[0].clientX; }}
+    onTouchEnd={event => {
+      if (start.current === null) return;
+      const delta = start.current - event.changedTouches[0].clientX;
+      if (Math.abs(delta) > 60) move(Math.sign(delta));
+      start.current = null;
+    }}>
+    <div className={styles.scene} data-slide={index}>
+      <Image src={site} alt="" fill preload sizes="100vw" />
+      <Image src={dusk} alt="" fill sizes="100vw" />
+      {index === 0 ? <UnitPreview onSelect={() => setPaused(true)} /> : <div key={index} className={styles.preview}>
+        {index === 1 && <div className={styles.frame} />}
+        <div className={styles.card}>
+          <div className={styles.unit}>{index === 1 ? <Camera size={18} /> : <CheckCircle2 size={18} />} Unit A-12<span>Contoh</span></div>
+          <div className={styles.status}>{index === 1 ? "Foto lapangan" : "Status laporan"}<strong>{index === 1 ? "03 / 06" : "Disetujui"}</strong></div>
+          <p>{index === 1 ? "Pemasangan dinding lantai dua" : "Pekerjaan dinding telah diperiksa."}</p>
+        </div>
+      </div>}
+    </div>
+    <div className={styles.wrap}>
+      <div className={styles.copy}>
+        <p className={styles.kicker}>Midland Construction Progress</p>
+        <div aria-live={paused ? "polite" : "off"}>
+          <div key={index} className={styles.message}>
+            <h1>{slides[index].title}</h1>
+            <div className={styles.descriptions}>
+              {slides.map(({ description }, i) => <p key={description} className={styles.intro}
+                aria-hidden={i !== index}>{description}</p>)}
+            </div>
+          </div>
+        </div>
+        <div className={styles.actions}>
+          <Link href="/login" className={styles.primary}>Buka Dashboard <ArrowRight size={19} /></Link>
+          <a href="#fitur" className={styles.secondary}>Jelajahi Fitur <ArrowDown size={17} /></a>
+        </div>
+        <div className={styles.controls}>
+          <button aria-label="Slide sebelumnya" onClick={() => move(-1)}><ArrowLeft size={18} /></button>
+          <button aria-label="Slide berikutnya" onClick={() => move(1)}><ArrowRight size={18} /></button>
+          <span>0{index + 1}</span>
+          <div className={styles.track}><div style={{ width: ((index + 1) / slides.length * 100) + "%" }} /></div>
+          0{slides.length}
+          <button data-playback aria-label={paused ? "Putar otomatis" : "Jeda slide"} onClick={() => setPaused(!paused)}>
+            {paused ? <Play size={14} /> : <Pause size={14} />}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
 export function Landing() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("beranda");
@@ -63,13 +158,13 @@ export function Landing() {
   useEffect(() => {
     const sections = links.map(([id]) => document.getElementById(id)!);
     const update = () => {
-      const current = sections.filter(section => section.getBoundingClientRect().top <= window.innerHeight * .35);
+      const current = sections.filter(section => section.getBoundingClientRect().top <= Math.min(window.innerHeight * .35, 220));
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      setActive(atEnd ? "faq" : current.at(-1)?.id ?? "beranda");
+      setActive(atEnd ? "kontak" : current.at(-1)?.id ?? "beranda");
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    const lenis = new Lenis({ autoRaf: true, anchors: true, lerp: .095, stopInertiaOnNavigate: true });
+    const lenis = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? null : new Lenis({ autoRaf: true, anchors: true, lerp: .095, stopInertiaOnNavigate: true });
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -79,7 +174,7 @@ export function Landing() {
     });
     document.querySelectorAll(`.${styles.reveal}`).forEach(element => observer.observe(element));
     return () => {
-      lenis.destroy();
+      lenis?.destroy();
       observer.disconnect();
       window.removeEventListener("scroll", update);
     };
@@ -103,28 +198,15 @@ export function Landing() {
         <nav id="navigation" className={open ? styles.open : ""} aria-label="Navigasi utama">
           {links.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={active === id ? "location" : undefined}
             onClick={() => setOpen(false)}>{label}</a>)}
+          <a href={propertySite} target="_blank" rel="noopener" className={styles.buy} onClick={() => setOpen(false)}>
+            Beli Properti <ArrowUpRight size={16} />
+          </a>
         </nav>
         <Link href="/login" className={styles.primary}>Masuk <ArrowUpRight size={18} /></Link>
       </div>
     </header>
     <main>
-      <section className={styles.hero}>
-        <div className={styles.scene}>
-          <Image src={site} alt="" fill preload sizes="100vw" />
-          <UnitPreview />
-        </div>
-        <div className={styles.wrap}>
-          <div className={styles.copy}>
-            <p className={styles.kicker}>Midland Construction Progress</p>
-            <h1>Pantau progres<br />pembangunan<br /><em>lebih mudah.</em></h1>
-            <p className={styles.intro}>Ikuti perkembangan setiap unit Midland Properti, dari fondasi hingga serah terima, dalam satu dashboard.</p>
-            <div className={styles.actions}>
-              <Link href="/login" className={styles.primary}>Buka Dashboard <ArrowRight size={19} /></Link>
-              <a href="#fitur" className={styles.secondary}>Jelajahi Fitur <ArrowDown size={17} /></a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero />
       <section className={styles.features} id="fitur" aria-label="Fitur utama">
         <div className={styles.wrap}>
           {features.map(({ icon: Icon, label, text }) => <article key={label} className={styles.reveal}>
@@ -133,6 +215,7 @@ export function Landing() {
           </article>)}
         </div>
       </section>
+      <Stages />
       <section id="cara-kerja" className={styles.workflow}>
         <div className={styles.wrap}>
           <div className={styles.reveal}>
@@ -155,6 +238,34 @@ export function Landing() {
           <div>{questions.map(([question, answer]) => <details key={question} className={styles.reveal}>
             <summary>{question}<Plus size={20} /></summary><p>{answer}</p>
           </details>)}</div>
+        </div>
+      </section>
+      <section id="kontak" className={styles.contact}>
+        <div className={styles.wrap}>
+          <div className={styles.reveal}>
+            <p className={styles.kicker}>Midland Properti</p>
+            <h2>Sedang mencari <em>properti?</em></h2>
+            <p>Lihat pilihan properti, cek lokasi proyek, dan simulasikan cicilan di situs Midland Properti.</p>
+            <a href={propertySite} target="_blank" rel="noopener" className={styles.primary}>
+              Beli Properti <ArrowUpRight size={19} />
+            </a>
+          </div>
+          <div className={styles.reveal}>
+            <h3>Hubungi kami</h3>
+            <address>
+              <a href="https://wa.me/6285693303393" target="_blank" rel="noopener">
+                <MessageCircle size={19} /> Chat WhatsApp <ArrowUpRight size={16} />
+              </a>
+              <a href="tel:+6285693303393"><Phone size={19} /> +62 856-9330-3393</a>
+              <a href="mailto:info@midlandproperti.com"><Mail size={19} /> info@midlandproperti.com</a>
+              <span><MapPin size={19} /> Jl. Tenggiri No. 17, RT 5/RW 8, Tanjung Priok, Jakarta Utara 14310</span>
+            </address>
+            <h3>Media sosial</h3>
+            <div className={styles.social}>
+              <a href="https://instagram.com/midland.properti" target="_blank" rel="noopener">Instagram <ArrowUpRight size={16} /></a>
+              <a href="https://facebook.com/midlandproperti" target="_blank" rel="noopener">Facebook <ArrowUpRight size={16} /></a>
+            </div>
+          </div>
         </div>
       </section>
     </main>
