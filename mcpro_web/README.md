@@ -21,7 +21,7 @@ Atur variabel server berikut sebelum menjalankan aplikasi di staging atau produc
 | Variabel | Nilai |
 | --- | --- |
 | `MCPRO_API_BASE_URL` | URL lengkap API yang diakhiri `/api/v1`, misalnya `https://mcpro-api.alvineitsolutions.com/api/v1`. Deployment Docker blue-green memakai `http://api-blue:4000/api/v1` atau `http://api-green:4000/api/v1` sesuai slot, langsung melalui jaringan Docker — lihat `compose.blue-green.yaml` di `mcpro_api`. |
-| `MCPRO_WEB_ORIGIN` | Origin HTTPS dashboard untuk pemeriksaan origin dan cookie sesi, misalnya `https://staging.example.com`. |
+| `MCPRO_WEB_ORIGIN` | Origin publik untuk URL kanonis, gambar pratinjau, sitemap, pemeriksaan origin dan cookie sesi. Tetapkan saat build dan runtime. Jika domain berubah, build ulang web. |
 | `MCPRO_PASSWORD_LOGIN` | `true` jika endpoint login internal tersedia. Default menggunakan OTP email. |
 | `MCPRO_DEMO` | Set `true` untuk mode demo lokal. Default memakai REST API. |
 

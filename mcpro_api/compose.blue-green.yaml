@@ -59,6 +59,8 @@ services:
     image: mcpro-web:blue
     build:
       context: ../mcpro_web
+      args:
+        MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:-mcpro.alvineitsolutions.com}
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -86,6 +88,8 @@ services:
     image: mcpro-web:green
     build:
       context: ../mcpro_web
+      args:
+        MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:-mcpro.alvineitsolutions.com}
     environment:
       NODE_ENV: production
       PORT: 3000
