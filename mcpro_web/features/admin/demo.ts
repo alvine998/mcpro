@@ -28,7 +28,7 @@ const resourceNames = {
   "unit-types": "Tipe unit",
   units: "Unit",
   users: "Pengguna",
-  "milestone-templates": "Template milestone",
+  "milestone-templates": "Template Progress",
 } as const;
 
 type Resource = keyof typeof resourceNames;

@@ -8,8 +8,8 @@ import { Field } from "@/components/ui";
 import { roleNames, webRoles } from "@/lib/access";
 import { mutate } from "@/lib/apiClient";
 
-export function Login({ demo, password, expired }: { demo: boolean; password: boolean; expired: boolean }) {
-  const [email, setEmail] = useState("");
+export function Login({ demo, password, expired, initialEmail }: { demo: boolean; password: boolean; expired: boolean; initialEmail: string }) {
+  const [email, setEmail] = useState(initialEmail);
   const [sentTo, setSentTo] = useState("");
   const [otp, setOtp] = useState("");
   const [secret, setSecret] = useState("");

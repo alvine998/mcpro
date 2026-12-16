@@ -15,7 +15,7 @@ export const workspaceLinks = [
 ] as const;
 
 export const serviceLinks = [
-  { href: "/tickets", label: "Tiket & defect", icon: Tickets, section: "tickets" },
+  { href: "/tickets", label: "Permintaan Bantuan", icon: Tickets, section: "tickets" },
   { href: "/visits", label: "Kunjungan lokasi", icon: CalendarClock, section: "visits" },
   { href: "/finance", label: "Termin", icon: WalletCards, section: "finance" },
   { href: "/documents", label: "Dokumen", icon: FileText, section: "documents" },
@@ -26,7 +26,7 @@ export const masterLinks = [
   { href: "/master/clusters", label: "Cluster & blok", icon: Layers3, section: "master" },
   { href: "/master/unit-types", label: "Tipe unit", icon: Database, section: "master" },
   { href: "/master/units", label: "Data unit", icon: House, section: "master" },
-  { href: "/master/templates", label: "Template milestone", icon: ListChecks, section: "master" },
+  { href: "/master/templates", label: "Template Progress", icon: ListChecks, section: "master" },
   { href: "/master/assignments", label: "Penugasan & buyer", icon: Network, section: "master" },
   { href: "/master/baseline", label: "Jadwal baseline", icon: ChartNoAxesCombined, section: "master" },
   { href: "/master/site-plan", label: "Site plan", icon: MapPinned, section: "master" },

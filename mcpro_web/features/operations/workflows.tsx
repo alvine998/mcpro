@@ -89,17 +89,17 @@ export function TicketsPage() {
   const current = tickets.data.find((ticket) => ticket.id === selected);
 
   return <div className="stack">
-    <PageHeading title="Tiket & Defect" description="Tetapkan penanggung jawab dan tinjau tenggat penyelesaian keluhan serta temuan lapangan." />
-    <Panel title="Daftar tiket">
+    <PageHeading title="Permintaan Bantuan" description="Tetapkan penanggung jawab dan tinjau tenggat penyelesaian setiap permintaan bantuan." />
+    <Panel title="Daftar permintaan bantuan">
       <div className="filter-bar operation-toolbar">
-        <Field label="Cari tiket"><input type="search" placeholder="Contoh TKT-001 atau fasad" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></Field>
+        <Field label="Cari permintaan"><input type="search" placeholder="Contoh TKT-001 atau fasad" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></Field>
         <ProjectFilter value={projectId} onChange={(value) => { setProject(value); setPage(1); }} />
         <Field label="Jenis"><select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}><option value="">Semua jenis</option><option value="complaint">Keluhan pembeli</option><option value="defect">Temuan lapangan</option></select></Field>
         <Field label="Status"><select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">Semua status</option>
           {Object.entries(ticketStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
       </div>
       <ListState loading={tickets.loading} error={tickets.error} empty={!tickets.data.length} onRetry={tickets.reload}>
-        <div className="table-wrap"><table className="data-table"><thead><tr><th>Tiket</th><th>Unit</th><th>Status</th><th>Prioritas</th><th>Target / SLA</th><th>Penanggung jawab</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+        <div className="table-wrap"><table className="data-table"><thead><tr><th>Permintaan</th><th>Unit</th><th>Status</th><th>Prioritas</th><th>Target / SLA</th><th>Penanggung jawab</th><th><span className="sr-only">Aksi</span></th></tr></thead>
           <tbody>{tickets.data.map((ticket) => <tr key={ticket.id}>
             <th scope="row">{ticket.title}<small>{ticket.ticketCode} · {ticket.type === "defect" ? "Temuan lapangan" : "Keluhan pembeli"}</small></th>
             <td><Link className="operation-table-link" href={`/units/${encodeURIComponent(ticket.unitId)}`}>{ticket.unitCode}</Link></td>
@@ -142,7 +142,7 @@ function TicketEditor({ ticket, afterSave }: { ticket: Ticket; afterSave: () => 
           {Object.entries(ticketStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></Field>
       </div>
-      <Field label="Tulis balasan"><textarea placeholder="Tuliskan tanggapan untuk tiket ini" value={reply} maxLength={2500} rows={4} onChange={(e) => setReply(e.target.value)} /></Field>
+      <Field label="Tulis balasan"><textarea placeholder="Tuliskan tanggapan untuk permintaan ini" value={reply} maxLength={2500} rows={4} onChange={(e) => setReply(e.target.value)} /></Field>
       <div className="operation-actions"><button type="submit" disabled={saving} className="button button-primary">{saving ? "Menyimpan…" : "Simpan perubahan"}</button></div>
     </form>
   </Panel>;

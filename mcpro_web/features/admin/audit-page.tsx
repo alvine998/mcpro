@@ -10,7 +10,7 @@ import { AdminDialog } from "./admin-dialog";
 
 const entityLabels: Record<string, string> = {
   project: "Proyek", cluster: "Cluster / blok", unit_type: "Tipe unit", unit: "Unit", progress_update: "Update progres",
-  milestone_template: "Template milestone", user: "Pengguna", invitation: "Undangan buyer",
+  milestone_template: "Template Progress", user: "Pengguna", invitation: "Undangan buyer",
   announcement: "Pengumuman", ticket: "Tiket", document: "Dokumen", site_visit: "Kunjungan lokasi",
 };
 

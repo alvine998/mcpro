@@ -49,7 +49,7 @@ function TemplateDialog({ mode, current, initialProject, projects, onClose, onSa
 
   return (
     <AdminDialog
-      title={mode === "duplicate" ? "Duplikasi Template" : current ? "Edit Template Milestone" : "Tambah Template Milestone"}
+      title={mode === "duplicate" ? "Duplikasi Template Progress" : current ? "Edit Template Progress" : "Tambah Template Progress"}
       onClose={onClose}
       busy={busy}
     >
@@ -131,7 +131,7 @@ export function TemplatesPage() {
 
   return (
     <div className="stack">
-      <PageHeading title="Template Milestone" description="Konfigurasi tujuh tahapan konstruksi dan checklist untuk setiap tipe unit."
+      <PageHeading title="Template Progress" description="Konfigurasi tahapan progres konstruksi dan checklist untuk setiap tipe unit."
         actions={<button type="button" className="button button-primary" onClick={() => setEditor({ mode: "edit", current: null })}>Tambah template</button>} />
       <Panel>
         <div className="filter-bar">

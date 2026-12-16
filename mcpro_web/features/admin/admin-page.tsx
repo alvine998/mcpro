@@ -8,7 +8,7 @@ import { SitePlanPage } from "./site-plan";
 import { TemplatesPage } from "./templates";
 import "./admin.css";
 
-export default function AdminPage({ section, adminId }: { section: string; adminId: string }) {
+export default function AdminPage({ section }: { section: string }) {
   switch (section) {
     case "projects":
     case "clusters":
@@ -19,7 +19,7 @@ export default function AdminPage({ section, adminId }: { section: string; admin
     case "templates": return <TemplatesPage />;
     case "assignments": return <AssignmentsPage />;
     case "baseline": return <BaselinePage />;
-    case "site-plan": return <SitePlanPage adminId={adminId} />;
+    case "site-plan": return <SitePlanPage />;
     case "audit": return <AuditPage />;
     default: return null;
   }

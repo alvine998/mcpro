@@ -26,6 +26,6 @@ export default async function WorkspacePage({ params }: PageProps<"/[...segments
   </Panel>;
   if (section === "overview") return profile.role === "owner" ? <OwnerDashboard user={profile} /> : <InternalOverview user={profile} />;
   if (section === "profile") return <ProfilePage user={profile} />;
-  if (section === "master" && id) return <AdminPage section={id} adminId={profile.id} />;
+  if (section === "master" && id) return <AdminPage section={id} />;
   return <OperationsPage section={section} id={id} profile={profile} live={!demoMode()} />;
 }

@@ -9,7 +9,7 @@ const communicationRoles: Role[] = ["admin", "pm", "marketing"];
 const reportRoles: Role[] = ["admin", "pm", "finance", "owner"];
 const financeRoles: Role[] = ["admin", "finance"];
 const documentRoles: Role[] = ["admin", "pm", "finance"];
-const fileTypes = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" } as const;
+const fileTypes = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
 type StoredDocument = ProjectDocument & { file?: File; extension?: string };
 type OperationsStore = {
@@ -309,7 +309,7 @@ async function documentsHandler(ctx: DemoContext, store: OperationsStore) {
     if (!project || (unitId && unit?.projectId !== projectId)) return fail("Pilih proyek dan unit dalam cakupan akun.", 422);
     if (!title || !documentCategories.includes(category)) return fail("Masukkan judul dan kategori dokumen.", 422);
     if (!(file instanceof File) || !Object.hasOwn(fileTypes, file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) {
-      return fail("Pilih berkas PDF, JPG, atau PNG dengan ukuran maksimal 10 MB.", 422);
+      return fail("Pilih berkas PDF, JPG, PNG, atau WebP dengan ukuran maksimal 10 MB.", 422);
     }
     const id = crypto.randomUUID();
     const document: ProjectDocument = {
