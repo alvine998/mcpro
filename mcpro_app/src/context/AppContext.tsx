@@ -9,7 +9,6 @@ import React, {
 } from 'react';
 import { hotToast } from '../components/common/HotToast';
 import {
-  API_BASE_URL,
   apiErrorMessage,
   setSessionExpiredHandler,
   USE_DUMMY_API,
@@ -20,6 +19,13 @@ import {
   restoreSession,
   saveSessionProfile,
 } from '../services/mobileSession';
+import {
+  CachedDatasets,
+  CacheKey,
+  clearUserCache,
+  hydrateUserCache,
+  writeCachedDataset,
+} from '../services/offlineCache';
 import { discardQueueItem, setQueueActor } from '../services/offlineQueue';
 import {
   ApiResponse,
@@ -169,8 +175,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [defects, setDefects] = useState<DefectItem[]>([]);
 
   const activeUser = useRef<UserProfile | null>(null);
+  const offlineModeRef = useRef(false);
   const refreshVersion = useRef(0);
   const syncing = useRef(false);
+
+  const applyCachedSnapshot = useCallback(
+    (snapshot: Partial<CachedDatasets>) => {
+      if (snapshot.units) setUnits(snapshot.units);
+      if (snapshot.media) setMedia(snapshot.media);
+      if (snapshot.notifications) setNotifications(snapshot.notifications);
+      if (snapshot.dailyReports) setDailyReports(snapshot.dailyReports);
+      if (snapshot.defects) setDefects(snapshot.defects);
+      if (snapshot.documents) setDocuments(snapshot.documents);
+      if (snapshot.payments) setPayments(snapshot.payments);
+      if (snapshot.tickets) setTickets(snapshot.tickets);
+      if (snapshot.visits) setVisits(snapshot.visits);
+    },
+    [],
+  );
 
   const clearUser = useCallback(() => {
     activeUser.current = null;
@@ -196,60 +218,115 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     const attempt = ++refreshVersion.current;
     const stillCurrent = () => refreshVersion.current === attempt;
     const field = current.role === 'field_supervisor';
-    const unitCacheKey = `mcpro:field-units:${API_BASE_URL}:${current.id}`;
     setIsLoading(true);
-    const read = async <T,>(
+
+    let cached: Partial<CachedDatasets> = {};
+    if (!USE_DUMMY_API) {
+      cached = await hydrateUserCache(current.id, current.role);
+      if (!stillCurrent()) return;
+      applyCachedSnapshot(cached);
+    }
+
+    if (offlineModeRef.current && !USE_DUMMY_API) {
+      if (field) {
+        const queue = await buildTrackerService
+          .fetchOfflineQueue()
+          .catch(() => null);
+        if (stillCurrent() && queue?.success) setOfflineQueue(queue.data);
+      }
+      if (stillCurrent()) setIsLoading(false);
+      return;
+    }
+
+    let recoveredFromCache = false;
+    let unrecoveredFailure: unknown = null;
+
+    const readCached = async <K extends CacheKey>(
+      key: K,
+      load: () => Promise<ApiResponse<CachedDatasets[K]>>,
+      apply: (data: CachedDatasets[K]) => void,
+    ) => {
+      try {
+        const result = await load();
+        if (stillCurrent() && result.success) {
+          apply(result.data);
+          if (!USE_DUMMY_API) {
+            writeCachedDataset(current.id, key, result.data);
+          }
+        }
+      } catch (error) {
+        if (!USE_DUMMY_API && cached[key] !== undefined) {
+          recoveredFromCache = true;
+          return;
+        }
+        if (unrecoveredFailure === null) unrecoveredFailure = error;
+      }
+    };
+
+    const readLocal = async <T,>(
       load: () => Promise<ApiResponse<T>>,
       apply: (data: T) => void,
     ) => {
-      const result = await load();
-      if (stillCurrent() && result.success) apply(result.data);
+      try {
+        const result = await load();
+        if (stillCurrent() && result.success) apply(result.data);
+      } catch (error) {
+        if (unrecoveredFailure === null) unrecoveredFailure = error;
+      }
     };
-    const results = await Promise.allSettled([
-      read(buildTrackerService.fetchMedia, setMedia),
-      read(buildTrackerService.fetchNotifications, setNotifications),
-      read(
+
+    await Promise.all([
+      readCached('media', buildTrackerService.fetchMedia, setMedia),
+      readCached(
+        'notifications',
+        buildTrackerService.fetchNotifications,
+        setNotifications,
+      ),
+      readCached(
+        'units',
         () => buildTrackerService.fetchUnits(current.role),
-        value => {
-          setUnits(value);
-          if (field && !USE_DUMMY_API) {
-            AsyncStorage.setItem(unitCacheKey, JSON.stringify(value)).catch(
-              () => {},
-            );
-          }
-        },
-      ).catch(async error => {
-        if (field && !USE_DUMMY_API) {
-          const cache = await AsyncStorage.getItem(unitCacheKey).catch(
-            () => null,
-          );
-          if (cache && stillCurrent()) setUnits(JSON.parse(cache));
-        }
-        throw error;
-      }),
+        setUnits,
+      ),
       ...(field
         ? [
-            read(buildTrackerService.fetchOfflineQueue, setOfflineQueue),
-            read(buildTrackerService.fetchDailyReports, setDailyReports),
-            read(buildTrackerService.fetchDefects, setDefects),
+            readLocal(buildTrackerService.fetchOfflineQueue, setOfflineQueue),
+            readCached(
+              'dailyReports',
+              buildTrackerService.fetchDailyReports,
+              setDailyReports,
+            ),
+            readCached('defects', buildTrackerService.fetchDefects, setDefects),
           ]
         : [
-            read(buildTrackerService.fetchDocuments, setDocuments),
-            read(buildTrackerService.fetchPayments, setPayments),
-            read(buildTrackerService.fetchTickets, setTickets),
-            read(buildTrackerService.fetchVisits, setVisits),
+            readCached(
+              'documents',
+              buildTrackerService.fetchDocuments,
+              setDocuments,
+            ),
+            readCached(
+              'payments',
+              buildTrackerService.fetchPayments,
+              setPayments,
+            ),
+            readCached('tickets', buildTrackerService.fetchTickets, setTickets),
+            readCached('visits', buildTrackerService.fetchVisits, setVisits),
           ]),
     ]);
+
     if (!stillCurrent()) return;
-    const failed = results.find(result => result.status === 'rejected');
-    if (failed?.status === 'rejected') {
+    if (unrecoveredFailure !== null) {
       hotToast.error(
         'Sebagian data gagal dimuat',
-        apiErrorMessage(failed.reason),
+        apiErrorMessage(unrecoveredFailure),
+      );
+    } else if (recoveredFromCache) {
+      hotToast.info(
+        'Mode offline',
+        'Menampilkan data tersimpan dari perangkat.',
       );
     }
     setIsLoading(false);
-  }, []);
+  }, [applyCachedSnapshot]);
 
   useEffect(() => {
     let mounted = true;
@@ -261,7 +338,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     async function initialize() {
       try {
         const offline = await AsyncStorage.getItem(STORAGE_OFFLINE_KEY);
-        if (offline === 'true' && mounted) setIsOfflineMode(true);
+        if (offline === 'true' && mounted) {
+          offlineModeRef.current = true;
+          setIsOfflineMode(true);
+        }
       } catch {
         // The app can still start with online mode.
       }
@@ -324,10 +404,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const logout = async () => {
+    const previousUserId = activeUser.current?.id;
     clearUser();
     if (!USE_DUMMY_API) {
       setIsInitializing(true);
       try {
+        if (previousUserId) await clearUserCache(previousUserId);
         await closeSession(true);
       } catch (error) {
         hotToast.info('Keluar perangkat', apiErrorMessage(error));
@@ -345,6 +427,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const toggleOfflineMode = async () => {
     const next = !isOfflineMode;
+    offlineModeRef.current = next;
     setIsOfflineMode(next);
     await AsyncStorage.setItem(STORAGE_OFFLINE_KEY, String(next)).catch(
       () => {},

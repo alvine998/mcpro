@@ -1,4 +1,4 @@
-package com.mcpro_app
+package com.mcpro.app
 
 import android.app.Application
 import com.facebook.react.PackageList

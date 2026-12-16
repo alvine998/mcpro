@@ -10,6 +10,7 @@ import { apiClient, errorMessage, notify } from "@/lib/apiClient";
 import type { Profile } from "@/lib/models";
 import { masterLinks, serviceLinks, supplementalLabels, workspaceLinks } from "@/lib/navigation";
 import { Brand } from "./brand";
+import { GuideDownload } from "@/components/guide-download";
 
 const isCurrent = (pathname: string, href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 const initial = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
@@ -91,6 +92,7 @@ export function Shell({ user, demo, children }: { user: Profile; demo: boolean; 
         </>}
       </nav>
       <div className="sidebar-footer">
+        <GuideDownload />
         <Link href="/profile" prefetch={false} onClick={() => setDrawer(false)} className="sidebar-account" aria-label="Profil saya">
           <span className="avatar" aria-hidden="true">{initial(user.name)}</span>
           <span className="account-copy"><strong>{user.name}</strong><small>{roleNames[user.role]}</small></span>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, KeyRound, LockKeyhole, Mail } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { GuideDownload } from "@/components/guide-download";
 import { Field } from "@/components/ui";
 import { roleNames, webRoles } from "@/lib/access";
 import { mutate } from "@/lib/apiClient";
@@ -93,6 +94,7 @@ export function Login({ demo, password, expired }: { demo: boolean; password: bo
           setMode(mode === "otp" ? "password" : "otp");
           setSecret("");
         }}>{mode === "otp" ? "Masuk dengan kata sandi" : "Masuk dengan OTP email"}</button>}
+        <GuideDownload />
         {demo && !sentTo && <div className="demo-roles">
           <p>Akun demo</p>
           <div>{webRoles.map((role) => <button className="button button-ghost" key={role} type="button"

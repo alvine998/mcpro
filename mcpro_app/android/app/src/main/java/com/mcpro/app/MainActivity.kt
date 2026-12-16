@@ -1,4 +1,4 @@
-package com.mcpro_app
+package com.mcpro.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

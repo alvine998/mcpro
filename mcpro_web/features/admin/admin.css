@@ -161,6 +161,7 @@
 }
 
 .admin-audit-table-wrap {
+  margin-top: 1rem;
   border: 1px solid var(--border);
   border-radius: .65rem;
   overflow: auto;

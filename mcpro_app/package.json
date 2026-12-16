@@ -12,7 +12,8 @@
     "build:asset": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res",
     "build:android": "cd android && ./gradlew assembleRelease && cd ..",
     "build:ios": "cd ios && xcodebuild -workspace mcpro_app.xcworkspace -scheme mcpro_app -configuration Release -derivedDataPath build && cd ..",
-    "build:debug:android": "npm run build:asset && cd android && ./gradlew assembleDebug && cd .."
+    "build:debug:android": "npm run build:asset && cd android && ./gradlew assembleDebug && cd ..",
+    "build:aab:android": "npm run build:asset && cd android && ./gradlew bundleRelease && cd .."
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
