@@ -11,7 +11,7 @@ services:
       REQUIRE_HTTPS: "true"
       TRUST_PROXY_HOPS: 1
     ports:
-      - "127.0.0.1:4080:4000"
+      - "4080:4000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -39,7 +39,7 @@ services:
       REQUIRE_HTTPS: "true"
       TRUST_PROXY_HOPS: 1
     ports:
-      - "127.0.0.1:4081:4000"
+      - "4081:4000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -64,11 +64,11 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MCPRO_API_BASE_URL: http://api-blue:4000/api/v1
-      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
+      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:-mcpro.alvineitsolutions.com}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
     ports:
-      - "127.0.0.1:3081:3000"
+      - "3081:3000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -91,11 +91,11 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       MCPRO_API_BASE_URL: http://api-green:4000/api/v1
-      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:?set MCPRO_WEB_DOMAIN}
+      MCPRO_WEB_ORIGIN: https://${MCPRO_WEB_DOMAIN:-mcpro.alvineitsolutions.com}
       MCPRO_PASSWORD_LOGIN: ${MCPRO_PASSWORD_LOGIN:-false}
       MCPRO_DEMO: "false"
     ports:
-      - "127.0.0.1:3082:3000"
+      - "3082:3000"
     restart: unless-stopped
     healthcheck:
       test:
