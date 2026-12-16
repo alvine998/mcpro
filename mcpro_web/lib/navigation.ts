@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 
 export const workspaceLinks = [
-  { href: "/", label: "Ringkasan", icon: LayoutDashboard, section: "overview" },
+  { href: "/overview", label: "Ringkasan", icon: LayoutDashboard, section: "overview" },
   { href: "/projects", label: "Proyek", icon: Building2, section: "projects" },
   { href: "/units", label: "Unit & progres", icon: House, section: "units" },
   { href: "/approvals", label: "Verifikasi progres", icon: ClipboardCheck, section: "approvals" },

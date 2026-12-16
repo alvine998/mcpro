@@ -78,6 +78,9 @@ function NavigationProgressBar() {
     }
 
     function handlePopState() {
+      // Hash-only navigation does not trigger the route completion effect.
+      if (window.location.pathname === pathname &&
+        new URLSearchParams(window.location.search).toString() === searchParams.toString()) return;
       start();
     }
 
@@ -88,7 +91,7 @@ function NavigationProgressBar() {
       window.removeEventListener("popstate", handlePopState);
       clearTimers();
     };
-  }, [start, clearTimers]);
+  }, [start, clearTimers, pathname, searchParams]);
 
   if (!visible) return null;
 

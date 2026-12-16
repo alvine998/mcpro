@@ -6,7 +6,6 @@ import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ProfileSettingsForm } from '../components/profile/ProfileSettingsForm';
 import { ProfileSummaryCard } from '../components/profile/ProfileSummaryCard';
 import { useAppContext } from '../context/AppContext';
-import { USE_DUMMY_API } from '../services/apiClient';
 import { spacing } from '../theme/tokens';
 
 interface BuyerProfileScreenProps {
@@ -14,7 +13,7 @@ interface BuyerProfileScreenProps {
 }
 
 export function BuyerProfileScreen({ onLogout }: BuyerProfileScreenProps) {
-  const { user, updateProfile, switchRoleDemo } = useAppContext();
+  const { user, updateProfile } = useAppContext();
   if (!user) return null;
 
   return (
@@ -27,14 +26,6 @@ export function BuyerProfileScreen({ onLogout }: BuyerProfileScreenProps) {
         <ProfileSummaryCard user={user} />
         <ProfileSettingsForm user={user} onSave={updateProfile} />
         <View style={styles.actions}>
-          {USE_DUMMY_API && (
-            <AppButton
-              label="Beralih ke demo tim lapangan"
-              icon="account-switch-outline"
-              variant="secondary"
-              onPress={() => switchRoleDemo('field_supervisor')}
-            />
-          )}
           <AppButton
             label="Keluar dari akun"
             icon="logout"

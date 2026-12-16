@@ -70,7 +70,6 @@ interface AppContextValue {
     role: UserRole,
   ) => Promise<boolean>;
   logout: () => void;
-  switchRoleDemo: (role: UserRole) => Promise<void>;
   toggleOfflineMode: () => Promise<void>;
   refreshAllData: () => Promise<void>;
   updateProfile: (profile: UserProfile) => Promise<void>;
@@ -419,12 +418,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const switchRoleDemo = async (role: UserRole) => {
-    if (!USE_DUMMY_API) return;
-    clearUser();
-    await loginWithOtp('', '123456', role);
-  };
-
   const toggleOfflineMode = async () => {
     const next = !isOfflineMode;
     offlineModeRef.current = next;
@@ -615,7 +608,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         requestOtp,
         loginWithOtp,
         logout,
-        switchRoleDemo,
         toggleOfflineMode,
         refreshAllData,
         updateProfile,

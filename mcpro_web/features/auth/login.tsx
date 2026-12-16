@@ -23,10 +23,10 @@ export function Login({ demo, password, expired }: { demo: boolean; password: bo
     try {
       if (mode === "password") {
         await mutate("post", "/auth/login-internal", { email: email.trim(), password: secret });
-        window.location.replace("/");
+        window.location.replace("/overview");
       } else if (sentTo) {
         await mutate("post", "/auth/verify-otp", { email: sentTo, otpCode: otp });
-        window.location.replace("/");
+        window.location.replace("/overview");
       } else {
         await mutate("post", "/auth/request-otp", { email: email.trim() });
         setSentTo(email.trim());

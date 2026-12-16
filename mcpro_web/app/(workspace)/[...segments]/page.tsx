@@ -10,10 +10,10 @@ import { canAccess, permission } from "@/lib/access";
 import { masterLinks } from "@/lib/navigation";
 import { currentProfile, demoMode, isWebUser } from "@/lib/server-api";
 
-export default async function WorkspacePage({ params }: PageProps<"/[[...segments]]">) {
-  const [{ segments = [] }, profile] = await Promise.all([params, currentProfile()]);
+export default async function WorkspacePage({ params }: PageProps<"/[...segments]">) {
+  const [{ segments }, profile] = await Promise.all([params, currentProfile()]);
   if (!isWebUser(profile)) redirect("/login");
-  const [entry = "overview", id] = segments;
+  const [entry, id] = segments;
   if (!Object.hasOwn(permission, entry) || segments.length > 2 ||
     (entry === "master" && !masterLinks.some((link) => link.href === `/master/${id}`)) ||
     (entry !== "master" && entry !== "units" && id)) notFound();
@@ -22,7 +22,7 @@ export default async function WorkspacePage({ params }: PageProps<"/[[...segment
     <LockKeyhole size={24} />
     <h1>Akses dibatasi</h1>
     <p>Peran Anda tidak memiliki izin untuk membuka halaman ini.</p>
-    <Link href="/" className="button button-primary">Kembali ke ringkasan</Link>
+    <Link href="/overview" className="button button-primary">Kembali ke ringkasan</Link>
   </Panel>;
   if (section === "overview") return profile.role === "owner" ? <OwnerDashboard user={profile} /> : <InternalOverview user={profile} />;
   if (section === "profile") return <ProfilePage user={profile} />;

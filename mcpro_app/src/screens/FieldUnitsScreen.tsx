@@ -10,8 +10,6 @@ import { BulkUpdateModal } from '../components/fieldUnits/BulkUpdateModal';
 import { FieldStatusBanner } from '../components/fieldUnits/FieldStatusBanner';
 import { FieldUnitCard } from '../components/fieldUnits/FieldUnitCard';
 import { useAppContext } from '../context/AppContext';
-import { USE_DUMMY_API } from '../services/apiClient';
-import { AppButton } from '../components/common/AppButton';
 
 interface FieldUnitsScreenProps {
   onOpenUnitUpdate: (unitId: string) => void;
@@ -31,7 +29,6 @@ export function FieldUnitsScreen({
     isOfflineMode,
     pendingSyncCount,
     bulkUpdateBlock,
-    switchRoleDemo,
   } = useAppContext();
   const [query, setQuery] = useState('');
   const [block, setBlock] = useState('');
@@ -115,15 +112,6 @@ export function FieldUnitsScreen({
                 ? { label: 'Hapus filter', onPress: resetFilters }
                 : undefined
             }
-          />
-        )}
-        {USE_DUMMY_API && (
-          <AppButton
-            label="Beralih ke demo pembeli"
-            icon="account-switch-outline"
-            variant="secondary"
-            compact
-            onPress={() => switchRoleDemo('buyer')}
           />
         )}
       </RefreshableScrollView>

@@ -39,6 +39,8 @@ const schema = z.object({
   EARLY_WARNING_DAYS: z.coerce.number().int().min(1).default(14),
   DEMO_SEED: flag(false),
   DEMO_PASSWORD: optional,
+  DEMO_OTP_EMAILS: z.string().default('field@demo.com,buyer@demo.com').transform(value => value.split(',').map(email => email.trim().toLowerCase()).filter(Boolean)),
+  DEMO_OTP_CODE: z.string().trim().pipe(z.union([z.literal(''), z.string().regex(/^\d{6}$/)])).default('123123'),
 });
 const env = schema.parse(process.env);
 const r2Settings = [env.R2_ACCOUNT_ID, env.R2_ACCESS_KEY_ID, env.R2_SECRET_ACCESS_KEY, env.R2_BUCKET_NAME];

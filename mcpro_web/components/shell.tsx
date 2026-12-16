@@ -12,7 +12,7 @@ import { masterLinks, serviceLinks, supplementalLabels, workspaceLinks } from "@
 import { Brand } from "./brand";
 import { GuideDownload } from "@/components/guide-download";
 
-const isCurrent = (pathname: string, href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 const initial = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 export function Shell({ user, demo, children }: { user: Profile; demo: boolean; children: ReactNode }) {
@@ -69,7 +69,7 @@ export function Shell({ user, demo, children }: { user: Profile; demo: boolean; 
   return <div className={`workspace${collapsed ? " workspace-collapsed" : ""}${drawer ? " workspace-drawer" : ""}`}>
     {drawer && <button className="sidebar-backdrop" aria-label="Tutup navigasi" onClick={() => setDrawer(false)} />}
     <aside className="sidebar" aria-label="Navigasi utama">
-      <div className="sidebar-brand"><Link href="/" prefetch={false} aria-label="Beranda MCPRO" onClick={() => setDrawer(false)}><Brand /></Link>
+      <div className="sidebar-brand"><Link href="/overview" prefetch={false} aria-label="Beranda MCPRO" onClick={() => setDrawer(false)}><Brand /></Link>
         <button className="icon-button mobile-close" aria-label="Tutup navigasi" onClick={() => setDrawer(false)}><X size={20} /></button>
       </div>
       <nav className="sidebar-nav">
@@ -110,7 +110,7 @@ export function Shell({ user, demo, children }: { user: Profile; demo: boolean; 
           <button className="icon-button mobile-menu" type="button" aria-label="Buka navigasi" aria-expanded={drawer}
             onClick={() => setDrawer(true)}><Menu size={21} /></button>
           <nav className="breadcrumb" aria-label="Posisi halaman">
-            <Link href="/" prefetch={false}>Ruang kerja</Link>
+            <Link href="/overview" prefetch={false}>Ruang kerja</Link>
             <ChevronRight size={14} aria-hidden="true" />
             <span aria-current="page">{currentLabel}</span>
           </nav>
