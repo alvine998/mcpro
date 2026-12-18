@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   RefreshControl,
   ScrollView,
   ScrollViewProps,
@@ -19,7 +20,7 @@ export function RefreshableScrollView({
     <ScrollView
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'}
       contentContainerStyle={[styles.content, contentContainerStyle]}
       refreshControl={
         <RefreshControl

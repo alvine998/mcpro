@@ -146,7 +146,7 @@ export const AuthScreen: React.FC = () => {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       style={[styles.screen, { paddingTop: insets.top }]}
     >
       <ScrollView
@@ -159,7 +159,7 @@ export const AuthScreen: React.FC = () => {
           },
         ]}
         contentInsetAdjustmentBehavior="never"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.contentColumn}>

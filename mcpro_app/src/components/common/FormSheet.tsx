@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -38,10 +39,16 @@ export function FormSheet({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        if (Platform.OS === 'android' && Keyboard.isVisible()) {
+          Keyboard.dismiss();
+          return;
+        }
+        onClose();
+      }}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={[styles.backdrop, { paddingTop: insets.top + spacing.lg }]}
       >
         <View accessibilityViewIsModal style={styles.sheet}>
@@ -53,7 +60,7 @@ export function FormSheet({
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'}
             contentContainerStyle={[
               styles.content,
               { paddingBottom: Math.max(insets.bottom, spacing.lg) },

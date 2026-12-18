@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppTabBar, TabBarItem } from '../components/common/AppTabBar';
 import { useAppContext } from '../context/AppContext';
@@ -176,43 +183,48 @@ function Workspace({ role }: { role: UserRole }) {
   };
 
   return (
-    <SafeAreaView
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'android' ? 'padding' : undefined}
       style={styles.workspace}
-      edges={detail ? ['left', 'right', 'bottom'] : ['left', 'right']}
     >
-      <View style={[styles.main, detail && styles.hidden]}>
-        <View style={styles.main}>
-          {role === 'buyer' ? buyerScreens[buyerTab] : fieldScreens[fieldTab]}
+      <SafeAreaView
+        style={styles.main}
+        edges={detail ? ['left', 'right', 'bottom'] : ['left', 'right']}
+      >
+        <View style={[styles.main, detail && styles.hidden]}>
+          <View style={styles.main}>
+            {role === 'buyer' ? buyerScreens[buyerTab] : fieldScreens[fieldTab]}
+          </View>
+          {role === 'buyer' ? (
+            <AppTabBar
+              items={buyerTabs}
+              activeKey={buyerTab}
+              onSelect={setBuyerTab}
+            />
+          ) : (
+            <AppTabBar
+              items={fieldTabs.map(tab =>
+                tab.key === 'FieldSync'
+                  ? { ...tab, badgeCount: pendingSyncCount }
+                  : tab,
+              )}
+              activeKey={fieldTab}
+              onSelect={setFieldTab}
+            />
+          )}
         </View>
-        {role === 'buyer' ? (
-          <AppTabBar
-            items={buyerTabs}
-            activeKey={buyerTab}
-            onSelect={setBuyerTab}
-          />
-        ) : (
-          <AppTabBar
-            items={fieldTabs.map(tab =>
-              tab.key === 'FieldSync'
-                ? { ...tab, badgeCount: pendingSyncCount }
-                : tab,
-            )}
-            activeKey={fieldTab}
-            onSelect={setFieldTab}
-          />
-        )}
-      </View>
 
-      {detail?.name === 'UnitDetail' && (
-        <UnitDetailScreen unitId={detail.unitId} onBack={closeDetail} />
-      )}
-      {detail?.name === 'Notifications' && (
-        <NotificationsScreen onBack={closeDetail} />
-      )}
-      {detail?.name === 'FieldUnitUpdate' && (
-        <FieldUnitUpdateScreen unitId={detail.unitId} onBack={closeDetail} />
-      )}
-    </SafeAreaView>
+        {detail?.name === 'UnitDetail' && (
+          <UnitDetailScreen unitId={detail.unitId} onBack={closeDetail} />
+        )}
+        {detail?.name === 'Notifications' && (
+          <NotificationsScreen onBack={closeDetail} />
+        )}
+        {detail?.name === 'FieldUnitUpdate' && (
+          <FieldUnitUpdateScreen unitId={detail.unitId} onBack={closeDetail} />
+        )}
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
