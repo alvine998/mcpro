@@ -1,19 +1,9 @@
 import axios from 'axios';
-import { Platform } from 'react-native';
 import { ApiResponse } from '../types/models';
 
-declare const __MCPRO_API_BASE_URL__: string;
 declare const __MCPRO_DEMO__: boolean;
 
-const localHost = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-const configuredUrl =
-  typeof __MCPRO_API_BASE_URL__ === 'string' ? __MCPRO_API_BASE_URL__ : '';
-export const API_BASE_URL = (
-  configuredUrl ||
-  (__DEV__
-    ? `http://${localHost}:4000/api/v1`
-    : 'https://mcpro-api.alvineitsolutions.com/api/v1')
-).replace(/\/+$/, '');
+export const API_BASE_URL = 'https://mcpro-api.alvineitsolutions.com/api/v1';
 export const USE_DUMMY_API =
   typeof __MCPRO_DEMO__ === 'boolean' && __MCPRO_DEMO__;
 

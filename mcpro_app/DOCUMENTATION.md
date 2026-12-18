@@ -106,20 +106,10 @@ mcpro_app/
 
 ## 5. Cara Menjalankan & Integrasi API
 
-Jalankan migrasi, seed, dan server sesuai [panduan mcpro_api](../mcpro_api/README.md). Aplikasi memakai OTP email dari API. Gunakan akun pembeli atau pengawas lapangan yang aktif.
+Build debug dan rilis untuk Android dan iOS selalu menggunakan `https://mcpro-api.alvineitsolutions.com/api/v1`. Untuk masuk, minta OTP melalui email akun pembeli atau pengawas lapangan yang aktif.
 
-| Lingkungan | Base URL bawaan Metro |
-| --- | --- |
-| Emulator Android | `http://10.0.2.2:4000/api/v1` |
-| Simulator iOS | `http://localhost:4000/api/v1` |
-| Rilis (tanpa `MCPRO_API_BASE_URL`) | `https://mcpro-api.alvineitsolutions.com/api/v1` |
+Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run android` di terminal lain. Untuk iOS, jalankan `pod install` dari folder `ios`, lalu `npm run ios` dari `mcpro_app`.
 
-Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run android` di terminal lain. Untuk iOS, jalankan `pod install` dari folder `ios`, lalu `npm run ios` dari `mcpro_app`. Untuk perangkat fisik, emulator, atau simulator yang ingin memakai API yang dideploy, atur URL HTTPS saat menjalankan Metro atau membangun aplikasi rilis.
-
-```sh
-MCPRO_API_BASE_URL=https://mcpro-api.alvineitsolutions.com/api/v1 npm start -- --reset-cache
-```
-
-Kode membaca URL saat bundle dibuat. Untuk mencoba data contoh, jalankan `MCPRO_DEMO=true npm start -- --reset-cache` dan masukkan OTP `123456`.
+Untuk mencoba data contoh, jalankan `MCPRO_DEMO=true npm start -- --reset-cache` dan masukkan OTP `123456`.
 
 Pengawas dapat mengambil foto melalui kamera dan memberi izin lokasi presisi, lalu memilih foto tersebut sebagai lampiran saat mengajukan progres. Foto dan payload yang dibuat saat offline disimpan di perangkat berdasarkan akun dan URL API. Aktifkan mode online dan buka **Sinkronisasi** untuk mengirim antrean. Pembeli melihat foto dan progres setelah PM menyetujui. Aplikasi membuka invoice dan bukti bayar dari PDF yang diunggah Finance di web.

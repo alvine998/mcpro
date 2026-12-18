@@ -69,7 +69,7 @@ Contoh sinkronisasi progres setelah file berada di server.
 - Untuk FCM, aktifkan `FIREBASE_ENABLED` dan sediakan kredensial Google Application Default Credentials. Gateway WhatsApp menerima JSON `{ to, message, document? }`, otorisasi Bearer, dan header `Idempotency-Key`. Isi `document` memuat `filename` dan `base64` untuk PDF mingguan. WhatsApp memerlukan nomor, preferensi aktif, dan persetujuan pengguna. Pengiriman ulang provider memanfaatkan identitas event dan tetap bergantung pada dukungan idempotensi provider.
 - Job pengiriman memeriksa antrean tiap 5 detik. Evaluasi keterlambatan berjalan harian dengan ambang default 10 poin dan peringatan 14 hari sebelum target milestone. Jadwal laporan Owner memakai zona waktu yang dipilih pengguna. Pantau usia antrean, percobaan gagal, dan keberhasilan penerimaan pesan pada perangkat.
 - Jadwalkan `ops/backup.sh` harian dengan file opsi MySQL berizin `0600`, sertifikat publik backup, dan direktori backup. Pindahkan hasil terenkripsi ke penyimpanan terpisah. `ops/restore.sh` memverifikasi arsip sebelum memulihkan ke database kosong. Uji pemulihan berkala, termasuk objek R2, serta ukur RPO dan RTO di lingkungan staging.
-- Pengembangan lokal memakai API port 4000 secara default di kedua aplikasi. Untuk staging, atur `MCPRO_API_BASE_URL` sesuai [panduan web](../mcpro_web/README.md) dan [panduan mobile](../mcpro_app/DOCUMENTATION.md).
+- Untuk menghubungkan web ke API lokal di port 4000 atau ke staging, atur `MCPRO_API_BASE_URL` sesuai [panduan web](../mcpro_web/README.md). Aplikasi mobile selalu memakai API produksi sesuai [panduan mobile](../mcpro_app/DOCUMENTATION.md#5-cara-menjalankan--integrasi-api).
 
 ## Verifikasi
 
