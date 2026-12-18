@@ -5,6 +5,7 @@ import {
   enqueue,
   readQueue,
   setQueueActor,
+  setQueuePaused,
   syncQueue,
 } from '../src/services/offlineQueue';
 
@@ -20,7 +21,7 @@ jest.mock('react-native-blob-util', () => ({
   },
 }));
 
-test('retries a persisted photo association and sends its ID with queued progress', async () => {
+beforeEach(() => {
   const storage = new Map<string, string>();
   jest
     .mocked(AsyncStorage.getItem)
@@ -28,9 +29,18 @@ test('retries a persisted photo association and sends its ID with queued progres
   jest.mocked(AsyncStorage.setItem).mockImplementation(async (key, value) => {
     storage.set(key, value);
   });
-  const post = jest.spyOn(apiClient, 'post');
   setQueueActor('supervisor');
+  setQueuePaused(false);
+});
 
+afterEach(() => {
+  jest.restoreAllMocks();
+  setQueueActor(null);
+  setQueuePaused(false);
+});
+
+test('retries a persisted photo association and sends its ID with queued progress', async () => {
+  const post = jest.spyOn(apiClient, 'post');
   const unitId = 'a-unit';
   const milestoneId = 'a-stage';
   await enqueue(
@@ -90,7 +100,60 @@ test('retries a persisted photo association and sends its ID with queued progres
     ],
   });
   expect(second.data.every(item => item.status === 'synced')).toBe(true);
+  expect(second.data.find(item => item.id === photo.id)?.mediaId).toBe(
+    'uploaded-media',
+  );
   expect(fs.unlink).toHaveBeenCalledTimes(1);
-  post.mockRestore();
-  setQueueActor(null);
+});
+
+test('keeps defect status changes local while paused and sends the target status on resume', async () => {
+  setQueuePaused(true);
+  const patch = jest.spyOn(apiClient, 'patch').mockResolvedValue({ data: {} });
+  await enqueue(
+    {
+      unitId: 'unit-a',
+      unitCode: 'A-01',
+      defectId: 'defect-a',
+      actionType: 'defect_status',
+      summary: 'Mulai perbaikan',
+      payload: { defectId: 'defect-a', status: 'fixing' },
+    },
+    false,
+  );
+  expect((await syncQueue()).data[0].status).toBe('queued');
+  expect(patch).not.toHaveBeenCalled();
+  setQueuePaused(false);
+  expect((await syncQueue()).data[0].status).toBe('synced');
+  expect(patch).toHaveBeenCalledWith('/field/defects/defect-a/status', {
+    status: 'fixing',
+  });
+});
+
+test('preserves the ID of a partially accepted block and retries its temporary failure', async () => {
+  const post = jest
+    .spyOn(apiClient, 'post')
+    .mockResolvedValueOnce({
+      data: {
+        data: [{ status: 'synced' }, { status: 'failed', httpStatus: 500 }],
+      },
+    })
+    .mockResolvedValueOnce({
+      data: { data: [{ status: 'synced' }, { status: 'synced' }] },
+    });
+  const entry = {
+    unitId: 'block-a',
+    unitCode: 'A',
+    actionType: 'bulk_progress' as const,
+    summary: 'Progres blok 80%',
+    payload: { progressPercent: 80 },
+  };
+  const result = await enqueue(entry, false);
+  expect(result.success).toBe(true);
+  expect((await readQueue()).data[0].status).toBe('queued');
+  await enqueue(entry, false);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect((await syncQueue({ includeFailed: false })).data[0].status).toBe(
+    'synced',
+  );
+  expect(post.mock.calls[0]).toEqual(post.mock.calls[1]);
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
@@ -51,14 +51,17 @@ export const MilestoneChecklistEditor: React.FC<
   const [selectedAttachments, setSelectedAttachments] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const hasUnsavedEdits = useRef(false);
 
   useEffect(() => {
+    if (hasUnsavedEdits.current) return;
     setCompletedIds(milestone.subItems.filter(s => s.completed).map(s => s.id));
     setPercent(String(milestone.proposedProgress ?? milestone.progressPercent));
     setNotes(milestone.notes);
   }, [milestone]);
 
   const toggleSubItem = (subId: string) => {
+    hasUnsavedEdits.current = true;
     const next = completedIds.includes(subId)
       ? completedIds.filter(id => id !== subId)
       : [...completedIds, subId];
@@ -94,8 +97,10 @@ export const MilestoneChecklistEditor: React.FC<
         notes: notes.trim(),
         updateDate,
       }).catch(() => false);
-      if (saved) setSelectedAttachments([]);
-      else setError('Progres belum tersimpan. Coba kembali.');
+      if (saved) {
+        hasUnsavedEdits.current = false;
+        setSelectedAttachments([]);
+      } else setError('Progres belum tersimpan. Coba kembali.');
     } finally {
       setSaving(false);
     }
@@ -212,7 +217,10 @@ export const MilestoneChecklistEditor: React.FC<
           label="Progres tahap (%)"
           placeholder="0–100"
           value={percent}
-          onChangeText={setPercent}
+          onChangeText={value => {
+            hasUnsavedEdits.current = true;
+            setPercent(value);
+          }}
           icon="percent"
           keyboardType="number-pad"
           maxLength={3}
@@ -231,7 +239,10 @@ export const MilestoneChecklistEditor: React.FC<
           label="Catatan pengawas (opsional)"
           placeholder="Tulis catatan pengawas (opsional)"
           value={notes}
-          onChangeText={setNotes}
+          onChangeText={value => {
+            hasUnsavedEdits.current = true;
+            setNotes(value);
+          }}
           icon="clipboard-text-outline"
           multiline
           numberOfLines={3}

@@ -112,4 +112,8 @@ Jalankan `npm ci`, lalu `npm start` di folder `mcpro_app`. Jalankan `npm run and
 
 Untuk mencoba data contoh, jalankan `MCPRO_DEMO=true npm start -- --reset-cache` dan masukkan OTP `123456`.
 
-Pengawas dapat mengambil foto melalui kamera dan memberi izin lokasi presisi, lalu memilih foto tersebut sebagai lampiran saat mengajukan progres. Foto dan payload yang dibuat saat offline disimpan di perangkat berdasarkan akun dan URL API. Aktifkan mode online dan buka **Sinkronisasi** untuk mengirim antrean. Pembeli melihat foto dan progres setelah PM menyetujui. Aplikasi membuka invoice dan bukti bayar dari PDF yang diunggah Finance di web.
+Masuk melalui koneksi internet agar perangkat dapat memuat unit yang ditugaskan. Saat offline, pengawas dapat membuka data yang sudah tersimpan dan mencatat progres unit, progres blok, foto bergeotag, laporan harian, temuan, serta perubahan status perbaikan. Foto dan perubahan tersimpan di perangkat berdasarkan akun dan URL API, termasuk saat aplikasi ditutup.
+
+Matikan **Mode offline** dari tab **Sinkron** untuk langsung mengirim antrean. Saat aplikasi terbuka dalam mode online, pengiriman yang tertunda karena gangguan koneksi akan dicoba kembali otomatis. Tombol **Sinkronkan sekarang** dapat digunakan untuk mencoba ulang lebih awal. Jika API menolak suatu perubahan, alasannya tampil di antrean. Masuk kembali dengan akun pengawas yang sama jika sesi habis sebelum sinkronisasi.
+
+Pembeli dapat melihat data yang tersimpan saat koneksi terputus. Pengajuan, perubahan akun, tanda tangan BAST, serta pembukaan berkas dari API memerlukan koneksi. Foto dan progres baru tampil setelah PM menyetujui. Aplikasi membuka invoice dan bukti bayar dari PDF yang diunggah Finance di web.

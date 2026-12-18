@@ -4,6 +4,7 @@ const { audit, findUnit, unitJoin } = require('./access');
 const { notify, unitBuyers } = require('./delivery');
 const { round, scheduleFor } = require('./schedule');
 const { idempotent } = require('./idempotency');
+const { digest } = require('./crypto');
 const { progressBody } = require('../validators/field');
 
 async function submitProgress(req, unitId, milestoneId, data, transaction) {
@@ -50,6 +51,37 @@ function syncProgress(req, payload, key) {
   const milestoneId = id.parse(payload.milestoneId);
   return idempotent(req.actor.id, key, 'progress_update', { unitId, milestoneId, ...data },
     transaction => submitProgress(req, unitId, milestoneId, data, transaction));
+}
+
+async function syncBlockUnitProgress(req, unitId, input) {
+  const { clientOfflineId, stageOrder, updateDate, progressPercent, notes } = input;
+  const key = clientOfflineId ? 'bulk:' + digest(clientOfflineId + ':' + unitId) : undefined;
+  const actorId = req.actor.id;
+  if (key) {
+    // Earlier versions recorded accepted units as ordinary progress operations.
+    const previous = await m.offline_operations.findOne({ where: {
+      actor_id: actorId, client_offline_id: key, operation_type: 'progress_update',
+    } });
+    if (previous) {
+      const proposal = await m.progress_updates.findByPk(previous.entity_id, { include: ['milestone'] });
+      ensure(proposal?.unit_id === unitId && proposal.milestone?.order_no === stageOrder &&
+        proposal.progress_percent === progressPercent && proposal.notes === notes &&
+        proposal.update_date === updateDate, 409, 'clientOfflineId sudah dipakai untuk operasi lain.');
+      return { ...previous.result_json, replayed: true };
+    }
+  }
+
+  return idempotent(actorId, key, 'bulk_progress', { ...input, unitId }, async transaction => {
+    const stage = await m.milestones.findOne({ where: { unit_id: unitId, order_no: stageOrder }, transaction });
+    ensure(stage, 422, 'Milestone tidak tersedia.');
+    const ids = (stage.sub_items_json ?? [])
+      .filter(item => progressPercent === 100 || item.completed)
+      .map(item => item.id);
+    const data = progressBody.parse({
+      progressPercent, notes, updateDate, subItemIdsCompleted: ids, clientOfflineId: key,
+    });
+    return submitProgress(req, unitId, stage.id, data, transaction);
+  });
 }
 
 async function review(req, updateId, input) {
@@ -112,4 +144,4 @@ async function review(req, updateId, input) {
   });
 }
 
-module.exports = { syncProgress, review };
+module.exports = { syncBlockUnitProgress, syncProgress, review };

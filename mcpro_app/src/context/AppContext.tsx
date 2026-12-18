@@ -7,8 +7,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import { hotToast } from '../components/common/HotToast';
 import {
+  API_BASE_URL,
   apiErrorMessage,
   setSessionExpiredHandler,
   USE_DUMMY_API,
@@ -26,7 +28,12 @@ import {
   hydrateUserCache,
   writeCachedDataset,
 } from '../services/offlineCache';
-import { discardQueueItem, setQueueActor } from '../services/offlineQueue';
+import {
+  discardQueueItem,
+  setQueueActor,
+  setQueuePaused,
+  syncQueue,
+} from '../services/offlineQueue';
 import {
   ApiResponse,
   AppNotification,
@@ -44,13 +51,16 @@ import {
   UserRole,
 } from '../types/models';
 
-const STORAGE_OFFLINE_KEY = '@midland_build_tracker_offline_mode';
+const LEGACY_OFFLINE_KEY = '@midland_build_tracker_offline_mode';
+const offlineKey = (userId: string) =>
+  `mcpro:offline:${API_BASE_URL}:${userId}`;
 
 interface AppContextValue {
   user: UserProfile | null;
   isInitializing: boolean;
   isOfflineMode: boolean;
   isLoading: boolean;
+  isSyncing: boolean;
   units: PropertyUnit[];
   media: ProgressMedia[];
   documents: UnitDocument[];
@@ -162,6 +172,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isInitializing, setIsInitializing] = useState(true);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [units, setUnits] = useState<PropertyUnit[]>([]);
   const [media, setMedia] = useState<ProgressMedia[]>([]);
   const [documents, setDocuments] = useState<UnitDocument[]>([]);
@@ -176,7 +187,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const activeUser = useRef<UserProfile | null>(null);
   const offlineModeRef = useRef(false);
   const refreshVersion = useRef(0);
-  const syncing = useRef(false);
+  const sessionVersion = useRef(0);
+  const syncing = useRef<number | null>(null);
 
   const applyCachedSnapshot = useCallback(
     (snapshot: Partial<CachedDatasets>) => {
@@ -195,9 +207,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const clearUser = useCallback(() => {
     activeUser.current = null;
+    sessionVersion.current += 1;
     refreshVersion.current += 1;
+    offlineModeRef.current = false;
     setQueueActor(null);
+    setQueuePaused(true);
     setUser(null);
+    setIsOfflineMode(false);
+    setIsSyncing(false);
     setIsLoading(false);
     setUnits([]);
     setMedia([]);
@@ -226,13 +243,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       applyCachedSnapshot(cached);
     }
 
-    if (offlineModeRef.current && !USE_DUMMY_API) {
-      if (field) {
-        const queue = await buildTrackerService
-          .fetchOfflineQueue()
-          .catch(() => null);
-        if (stillCurrent() && queue?.success) setOfflineQueue(queue.data);
-      }
+    if (field && offlineModeRef.current && !USE_DUMMY_API) {
+      const queue = await buildTrackerService
+        .fetchOfflineQueue()
+        .catch(() => null);
+      if (stillCurrent() && queue?.success) setOfflineQueue(queue.data);
       if (stillCurrent()) setIsLoading(false);
       return;
     }
@@ -250,7 +265,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         if (stillCurrent() && result.success) {
           apply(result.data);
           if (!USE_DUMMY_API) {
-            writeCachedDataset(current.id, key, result.data);
+            await writeCachedDataset(current.id, key, result.data);
           }
         }
       } catch (error) {
@@ -327,6 +342,79 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsLoading(false);
   }, [applyCachedSnapshot]);
 
+  const runSync = useCallback(
+    async (manual: boolean, reload = false) => {
+      if (
+        activeUser.current?.role !== 'field_supervisor' ||
+        offlineModeRef.current
+      )
+        return;
+      const version = sessionVersion.current;
+      if (syncing.current === version) return;
+      const isCurrent = () => sessionVersion.current === version;
+      syncing.current = version;
+      setIsSyncing(true);
+      try {
+        const result = USE_DUMMY_API
+          ? await buildTrackerService.syncOfflineQueue()
+          : await syncQueue({ includeFailed: manual || reload });
+        if (!isCurrent()) return;
+        setOfflineQueue(result.data);
+        const syncedCount = 'syncedCount' in result ? result.syncedCount : 0;
+        if ((manual || syncedCount) && result.message) {
+          hotToast.fromApiResponse(
+            result.toastType,
+            'Sinkronisasi offline',
+            result.message,
+          );
+        }
+        if (
+          !offlineModeRef.current &&
+          (reload || manual || syncedCount || USE_DUMMY_API)
+        ) {
+          await refreshAllData();
+        }
+      } catch (error) {
+        if (isCurrent() && manual)
+          hotToast.error('Sinkronisasi offline', apiErrorMessage(error));
+      } finally {
+        if (syncing.current === version) syncing.current = null;
+        if (isCurrent()) setIsSyncing(false);
+      }
+    },
+    [refreshAllData],
+  );
+
+  const activateUser = useCallback(
+    async (profile: UserProfile, restoring = false) => {
+      let offline = false;
+      if (profile.role === 'field_supervisor') {
+        const key = offlineKey(profile.id);
+        const value = await AsyncStorage.getItem(key).catch(() => null);
+        offline = value === 'true';
+        if (value === null && restoring) {
+          const legacy = await AsyncStorage.getItem(LEGACY_OFFLINE_KEY).catch(
+            () => null,
+          );
+          if (legacy !== null) {
+            offline = legacy === 'true';
+            await AsyncStorage.setItem(key, legacy)
+              .then(() => AsyncStorage.removeItem(LEGACY_OFFLINE_KEY))
+              .catch(() => {});
+          }
+        }
+      }
+      sessionVersion.current += 1;
+      activeUser.current = profile;
+      offlineModeRef.current = offline;
+      setQueueActor(profile.id);
+      setQueuePaused(offline);
+      setIsOfflineMode(offline);
+      setUser(profile);
+    },
+    [],
+  );
+
   useEffect(() => {
     let mounted = true;
     setSessionExpiredHandler(() => {
@@ -336,20 +424,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     async function initialize() {
       try {
-        const offline = await AsyncStorage.getItem(STORAGE_OFFLINE_KEY);
-        if (offline === 'true' && mounted) {
-          offlineModeRef.current = true;
-          setIsOfflineMode(true);
-        }
-      } catch {
-        // The app can still start with online mode.
-      }
-      try {
         const session = USE_DUMMY_API ? null : await restoreSession();
         if (session && mounted) {
-          activeUser.current = session.user;
-          setQueueActor(session.user.id);
-          setUser(session.user);
+          await activateUser(session.user, true);
           refreshAllData();
         }
       } catch {
@@ -363,7 +440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       mounted = false;
       setSessionExpiredHandler();
     };
-  }, [clearUser, refreshAllData]);
+  }, [activateUser, clearUser, refreshAllData]);
 
   const perform = async <T,>(
     title: string,
@@ -392,8 +469,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         'Masuk',
         () => buildTrackerService.verifyOtpLogin(email, otp, role),
         async ({ user: profile }) => {
-          activeUser.current = profile;
-          setUser(profile);
+          await activateUser(profile);
           await refreshAllData();
         },
       );
@@ -419,22 +495,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const toggleOfflineMode = async () => {
-    const next = !isOfflineMode;
+    const current = activeUser.current;
+    if (current?.role !== 'field_supervisor') return;
+    const version = sessionVersion.current;
+    const next = !offlineModeRef.current;
     offlineModeRef.current = next;
+    setQueuePaused(next);
     setIsOfflineMode(next);
-    await AsyncStorage.setItem(STORAGE_OFFLINE_KEY, String(next)).catch(
+    await AsyncStorage.setItem(offlineKey(current.id), String(next)).catch(
       () => {},
     );
+    if (sessionVersion.current !== version || offlineModeRef.current !== next)
+      return;
     if (next) {
       hotToast.warning(
         'Mode Offline Aktif',
         'Input lapangan disimpan di perangkat sampai disinkronkan.',
       );
+      await refreshAllData();
     } else {
       hotToast.success(
         'Mode Online Aktif',
-        'Buka Sinkronisasi untuk mengirim antrean.',
+        'Antrean dikirim otomatis saat koneksi tersedia.',
       );
+      await runSync(false, true);
     }
   };
 
@@ -455,18 +539,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     title: string,
     work: () => Promise<ApiResponse<unknown>>,
   ) {
-    const current = activeUser.current;
-    const saved = await perform<unknown>(title, work);
-    if (activeUser.current?.id !== current?.id) return false;
+    const version = sessionVersion.current;
+    let queued = false;
+    const saved = await perform<unknown>(title, work, result => {
+      queued = Boolean(
+        result &&
+          typeof result === 'object' &&
+          'queuedOffline' in result &&
+          result.queuedOffline,
+      );
+    });
+    if (sessionVersion.current !== version) return false;
     if (!USE_DUMMY_API) {
       await perform(
         'Antrean sinkronisasi',
         buildTrackerService.fetchOfflineQueue,
-        setOfflineQueue,
+        items => {
+          if (sessionVersion.current === version) setOfflineQueue(items);
+        },
       );
     }
-    if (saved && !isOfflineMode) await refreshAllData();
-    if (saved && isOfflineMode && USE_DUMMY_API) await refreshAllData();
+    if (sessionVersion.current !== version) return false;
+    if (saved && (USE_DUMMY_API || (!queued && !offlineModeRef.current)))
+      await refreshAllData();
     return saved;
   }
 
@@ -475,19 +570,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       updateField('Progres unit', () =>
         buildTrackerService.updateMilestoneProgress({
           ...params,
-          isOfflineMode,
+          isOfflineMode: offlineModeRef.current,
           unitCode: units.find(unit => unit.id === params.unitId)?.code,
         }),
       );
 
   const bulkUpdateBlock: AppContextValue['bulkUpdateBlock'] = params =>
     updateField('Progres blok', () =>
-      buildTrackerService.bulkUpdateBlockProgress({ ...params, isOfflineMode }),
+      buildTrackerService.bulkUpdateBlockProgress({
+        ...params,
+        isOfflineMode: offlineModeRef.current,
+      }),
     );
 
   const uploadGeotagPhoto: AppContextValue['uploadGeotagPhoto'] = params =>
     updateField('Foto bergeotag', () =>
-      buildTrackerService.uploadGeotagMedia({ ...params, isOfflineMode }),
+      buildTrackerService.uploadGeotagMedia({
+        ...params,
+        isOfflineMode: offlineModeRef.current,
+      }),
     );
 
   const createTicket: AppContextValue['createTicket'] = payload =>
@@ -516,52 +617,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     await perform(
       'Notifikasi',
       () => buildTrackerService.markAllNotificationsRead(),
-      value => {
-        if (activeUser.current?.id === actor) setNotifications(value);
+      async value => {
+        if (!actor || activeUser.current?.id !== actor) return;
+        setNotifications(value);
+        if (!USE_DUMMY_API)
+          await writeCachedDataset(actor, 'notifications', value);
       },
     );
   };
 
   const syncOfflineQueue = async () => {
-    if (isOfflineMode) {
+    if (offlineModeRef.current) {
       hotToast.warning(
         'Mode Offline Aktif',
         'Aktifkan mode online untuk mengirim antrean.',
       );
       return;
     }
-    if (syncing.current) return;
-    syncing.current = true;
-    try {
-      await perform(
-        'Sinkronisasi offline',
-        () => buildTrackerService.syncOfflineQueue(),
-        refreshAllData,
-      );
-    } finally {
-      syncing.current = false;
-    }
+    await runSync(true);
   };
 
   const discardOfflineItem = async (id: string) => {
+    const version = sessionVersion.current;
     if (!USE_DUMMY_API)
       await perform(
         'Antrean sinkronisasi',
         () => discardQueueItem(id),
-        setOfflineQueue,
+        items => {
+          if (sessionVersion.current === version) setOfflineQueue(items);
+        },
       );
   };
 
   const submitDailyReport: AppContextValue['submitDailyReport'] = payload =>
     updateField('Laporan harian', () =>
-      buildTrackerService.createDailyReport({ ...payload, isOfflineMode }),
+      buildTrackerService.createDailyReport({
+        ...payload,
+        isOfflineMode: offlineModeRef.current,
+      }),
     );
 
   const submitDefect: AppContextValue['submitDefect'] = payload =>
     updateField('Temuan lapangan', () =>
       buildTrackerService.createDefect({
         ...payload,
-        isOfflineMode,
+        isOfflineMode: offlineModeRef.current,
         timezone: units.find(unit => unit.id === payload.unitId)?.timezone,
       }),
     );
@@ -574,17 +674,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       fixing: 'verified',
       verified: 'open',
     } as const;
-    await perform(
-      'Status perbaikan',
-      () => buildTrackerService.cycleDefectStatus(id, status[defect.status]),
-      refreshAllData,
+    await updateField('Status perbaikan', () =>
+      buildTrackerService.cycleDefectStatus(
+        id,
+        status[defect.status],
+        defect,
+        offlineModeRef.current,
+      ),
     );
   };
 
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
   const pendingSyncCount = offlineQueue.filter(
-    i => i.status === 'queued' || i.status === 'failed',
+    i => i.status !== 'synced',
   ).length;
+  const hasQueuedChanges = offlineQueue.some(
+    item => item.status === 'queued' || item.status === 'syncing',
+  );
+  const fieldUserId = user?.role === 'field_supervisor' ? user.id : undefined;
+
+  useEffect(() => {
+    if (USE_DUMMY_API || !fieldUserId || isOfflineMode || !hasQueuedChanges)
+      return;
+    const initialDelay = 5000;
+    let delay = initialDelay;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let canceled = false;
+    const schedule = (wait: number) => {
+      clearTimeout(timer);
+      if (
+        !canceled &&
+        (AppState.currentState === 'active' || AppState.currentState === null)
+      ) {
+        timer = setTimeout(async () => {
+          await runSync(false);
+          delay = Math.min(delay * 2, 60000);
+          schedule(delay);
+        }, wait);
+      }
+    };
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        delay = initialDelay;
+        schedule(0);
+      } else {
+        clearTimeout(timer);
+      }
+    });
+    schedule(delay);
+    return () => {
+      canceled = true;
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [fieldUserId, hasQueuedChanges, isOfflineMode, runSync]);
 
   return (
     <AppContext.Provider
@@ -593,6 +736,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         isInitializing,
         isOfflineMode,
         isLoading,
+        isSyncing,
         units,
         media,
         documents,

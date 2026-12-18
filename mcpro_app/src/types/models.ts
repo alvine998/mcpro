@@ -181,7 +181,10 @@ export interface OfflineSyncItem {
     | 'geotag_photo'
     | 'daily_report'
     | 'defect_log'
+    | 'defect_status'
     | 'bulk_progress';
+  defectId?: string;
+  mediaId?: string;
   milestoneId?: string;
   error?: string;
   summary: string;

@@ -19,6 +19,7 @@ const ACTION_ICON: Record<OfflineSyncItem['actionType'], string> = {
   geotag_photo: 'camera-marker-outline',
   daily_report: 'clipboard-text-clock-outline',
   defect_log: 'alert-decagram-outline',
+  defect_status: 'clipboard-check-outline',
   bulk_progress: 'chart-line',
 };
 

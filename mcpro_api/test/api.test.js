@@ -368,4 +368,23 @@ test('MySQL pilot workflows', { skip: !process.env.MCPRO_INTEGRATION }, async t 
     await api('POST', '/auth/logout', undefined, otherBuyer);
     await api('GET', '/users/me', undefined, otherBuyer, 401);
   });
+  await t.test('block sync replays accepted units after their checklists change', async () => {
+    const input = { projectId: project.id, clusterId: cluster.id, stageOrder: 2,
+      updateDate: day, progressPercent: 95, notes: 'Offline block', clientOfflineId: 'bulk-' + code };
+    const first = (await api('POST', '/units/bulk-progress', input, field)).data;
+    const accepted = first.find(result => result.unitId === visible.id);
+    assert.equal(accepted.status, 'synced');
+    assert.equal(first.find(result => result.unitId === unit.id).httpStatus, 409);
+
+    const stageId = visible.milestones.find(item => item.order === input.stageOrder).id;
+    const stage = await m.milestones.findByPk(stageId);
+    await stage.update({ sub_items_json: stage.sub_items_json.map(item => ({ ...item, completed: true })) });
+
+    const retry = (await api('POST', '/units/bulk-progress', input, field)).data;
+    const replayed = retry.find(result => result.unitId === visible.id);
+    assert.equal(replayed.replayed, true);
+    assert.equal(replayed.entityId, accepted.entityId);
+    const changed = (await api('POST', '/units/bulk-progress', { ...input, notes: 'Changed' }, field)).data;
+    assert.equal(changed.find(result => result.unitId === visible.id).httpStatus, 409);
+  });
 });

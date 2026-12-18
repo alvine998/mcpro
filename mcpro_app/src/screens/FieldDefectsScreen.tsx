@@ -18,8 +18,21 @@ const filters = [
 ] as const;
 
 export function FieldDefectsScreen() {
-  const { defects, units, isLoading, submitDefect, cycleDefectStatus } =
-    useAppContext();
+  const {
+    defects,
+    units,
+    offlineQueue,
+    isLoading,
+    submitDefect,
+    cycleDefectStatus,
+  } = useAppContext();
+  const pendingStatusIds = new Set(
+    offlineQueue
+      .filter(
+        item => item.actionType === 'defect_status' && item.status !== 'synced',
+      )
+      .map(item => item.defectId),
+  );
   const [filter, setFilter] =
     useState<(typeof filters)[number]['value']>('all');
   const [modalVisible, setModalVisible] = useState(false);
@@ -59,6 +72,7 @@ export function FieldDefectsScreen() {
           <DefectCard
             key={defect.id}
             defect={defect}
+            statusPending={pendingStatusIds.has(defect.id)}
             onCycleStatus={cycleDefectStatus}
           />
         ))}

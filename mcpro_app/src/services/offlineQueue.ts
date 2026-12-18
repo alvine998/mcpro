@@ -13,7 +13,6 @@ type LocalFile = { uri: string; type: string; name: string };
 type QueueEntry = OfflineSyncItem & {
   payload: Record<string, unknown>;
   file?: LocalFile;
-  mediaId?: string;
 };
 type NewEntry = Omit<QueueEntry, 'id' | 'createdAt' | 'status'>;
 type SyncResult = {
@@ -25,18 +24,28 @@ type SyncResult = {
 const storageKey = (actorId: string) =>
   `mcpro:queue:${API_BASE_URL}:${actorId}`;
 let activeActor: string | null = null;
+let actorVersion = 0;
+let paused = false;
 let queueWork: Promise<unknown> = Promise.resolve();
 
 export function setQueueActor(actorId: string | null) {
+  actorVersion += 1;
   activeActor = actorId;
 }
 
-function forActor<T>(work: (actor: string) => Promise<T>) {
+export function setQueuePaused(value: boolean) {
+  paused = value;
+}
+
+function forActor<T>(
+  work: (actor: string, isCurrent: () => boolean) => Promise<T>,
+) {
   const actor = activeActor;
+  const version = actorVersion;
+  const isCurrent = () => version === actorVersion;
   const run = queueWork.then(() => {
-    if (!actor || actor !== activeActor)
-      throw new Error('Silakan masuk kembali.');
-    return work(actor);
+    if (!actor || !isCurrent()) throw new Error('Silakan masuk kembali.');
+    return work(actor, isCurrent);
   });
   queueWork = run.catch(() => {});
   return run;
@@ -71,13 +80,17 @@ function listed(entries: QueueEntry[]): OfflineSyncItem[] {
   return entries
     .slice()
     .reverse()
-    .map(
-      ({ payload: _payload, file: _file, mediaId: _mediaId, ...item }) => item,
-    );
+    .map(({ payload: _payload, file: _file, ...item }) => item);
 }
 
-function checkActor(actor: string) {
-  if (actor !== activeActor) throw new Error('Sesi telah berubah.');
+function retryable(status?: number) {
+  return (
+    status === undefined ||
+    status === 401 ||
+    status === 408 ||
+    status === 429 ||
+    status >= 500
+  );
 }
 
 function failure(
@@ -93,8 +106,9 @@ async function sendEntry(
   actor: string,
   item: QueueEntry,
   entries: QueueEntry[],
+  canSend: () => boolean,
 ) {
-  checkActor(actor);
+  if (!canSend()) return;
   if (item.actionType === 'bulk_progress') {
     const { data } = await apiClient.post<{ data: SyncResult[] }>(
       '/units/bulk-progress',
@@ -108,9 +122,21 @@ async function sendEntry(
       const message = `${data.data.length - failed.length} dari ${
         data.data.length
       } unit tersimpan. ${failed[0].message ?? ''}`;
-      failure(item, message);
+      failure(
+        item,
+        message,
+        failed.some(
+          result =>
+            result.httpStatus !== undefined && retryable(result.httpStatus),
+        )
+          ? 'queued'
+          : 'failed',
+      );
       return;
     }
+  } else if (item.actionType === 'defect_status') {
+    const { defectId, status } = item.payload;
+    await apiClient.patch(`/field/defects/${defectId}/status`, { status });
   } else {
     let payload = item.payload;
     if (item.file) {
@@ -135,18 +161,28 @@ async function sendEntry(
       payload = { mediaId: item.mediaId };
     } else if (item.actionType === 'progress_update') {
       const ids = (item.payload.attachmentIds ?? []) as string[];
-      const attachmentIds = ids.map(id =>
-        id.startsWith('local:')
-          ? entries.find(entry => entry.id === id.slice(6))?.mediaId
-          : id,
-      );
-      if (attachmentIds.some(id => !id)) {
-        failure(item, 'Sinkronkan foto lampiran terlebih dahulu.', 'queued');
-        return;
+      const attachmentIds: string[] = [];
+      for (const id of ids) {
+        if (!id.startsWith('local:')) {
+          attachmentIds.push(id);
+          continue;
+        }
+        const photo = entries.find(entry => entry.id === id.slice(6));
+        if (!photo?.mediaId) {
+          const pendingPhoto =
+            photo && photo.status !== 'failed' && photo.status !== 'synced';
+          failure(
+            item,
+            'Sinkronkan foto lampiran terlebih dahulu.',
+            pendingPhoto ? 'queued' : 'failed',
+          );
+          return;
+        }
+        attachmentIds.push(photo.mediaId);
       }
       payload = { ...payload, attachmentIds: [...new Set(attachmentIds)] };
     }
-    checkActor(actor);
+    if (!canSend()) return;
     const { data } = await apiClient.post<{ data: SyncResult[] }>(
       '/sync/batch',
       {
@@ -160,7 +196,9 @@ async function sendEntry(
       failure(
         item,
         result.message ?? 'Operasi gagal disimpan.',
-        (result.httpStatus ?? 0) >= 500 ? 'queued' : 'failed',
+        result.httpStatus !== undefined && retryable(result.httpStatus)
+          ? 'queued'
+          : 'failed',
       );
       return;
     }
@@ -174,17 +212,19 @@ async function syncEntry(
   actor: string,
   item: QueueEntry,
   entries: QueueEntry[],
+  canSend: () => boolean,
 ) {
+  let stopBatch = false;
   try {
-    await sendEntry(actor, item, entries);
+    await sendEntry(actor, item, entries, canSend);
   } catch (error) {
     const status = isAxiosError(error) ? error.response?.status : undefined;
+    stopBatch =
+      isAxiosError(error) && (!status || status === 401 || status === 429);
     failure(
       item,
       apiErrorMessage(error),
-      !status || status === 401 || status === 429 || status >= 500
-        ? 'queued'
-        : 'failed',
+      retryable(status) ? 'queued' : 'failed',
     );
   }
   await save(actor, entries);
@@ -193,11 +233,28 @@ async function syncEntry(
     delete item.file;
     await save(actor, entries);
   }
+  return stopBatch;
 }
 
 export function enqueue(entry: NewEntry, offline: boolean) {
-  return forActor(async actor => {
+  return forActor(async (actor, isCurrent) => {
     const entries = await load(actor);
+    const matchingChange = entries.find(
+      item =>
+        item.status !== 'synced' &&
+        item.actionType === entry.actionType &&
+        (entry.actionType === 'defect_status' ||
+          entry.actionType === 'bulk_progress') &&
+        JSON.stringify(item.payload) === JSON.stringify(entry.payload),
+    );
+    if (matchingChange) {
+      return response(
+        { queuedOffline: true },
+        'Perubahan sudah ada di antrean sinkronisasi.',
+        'warning',
+      );
+    }
+    const hasQueuedChanges = entries.some(item => item.status === 'queued');
     const id = `mcp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const item: QueueEntry = {
       ...entry,
@@ -220,8 +277,13 @@ export function enqueue(entry: NewEntry, offline: boolean) {
           .catch(() => {});
       throw error;
     }
-    if (!offline) await syncEntry(actor, item, entries);
+    const canSend = () => isCurrent() && !paused && !offline;
+    if (canSend() && !hasQueuedChanges)
+      await syncEntry(actor, item, entries, canSend);
     if (item.status === 'failed') {
+      if (item.actionType === 'bulk_progress') {
+        return response({ queuedOffline: true }, item.error, 'warning');
+      }
       return {
         ...response({ queuedOffline: false }, item.error, 'error'),
         success: false,
@@ -231,7 +293,7 @@ export function enqueue(entry: NewEntry, offline: boolean) {
       ? response({ queuedOffline: false }, 'Data berhasil dikirim.')
       : response(
           { queuedOffline: true },
-          'Tersimpan di perangkat. Buka Sinkronisasi untuk mengirim ulang.',
+          'Tersimpan di perangkat. Perubahan dikirim saat aplikasi kembali online.',
           'warning',
         );
   });
@@ -241,20 +303,31 @@ export function readQueue() {
   return forActor(async actor => response(listed(await load(actor))));
 }
 
-export function syncQueue() {
-  return forActor(async actor => {
+export function syncQueue({ includeFailed = true } = {}) {
+  return forActor(async (actor, isCurrent) => {
     const entries = await load(actor);
-    const pending = entries.filter(item => item.status !== 'synced');
+    const pending = entries.filter(
+      item =>
+        item.status === 'queued' ||
+        item.status === 'syncing' ||
+        (includeFailed && item.status === 'failed'),
+    );
+    const canSend = () => isCurrent() && !paused;
     for (const item of pending) {
-      checkActor(actor);
-      await syncEntry(actor, item, entries);
+      if (!canSend()) break;
+      if (await syncEntry(actor, item, entries, canSend)) break;
     }
     const synced = pending.filter(item => item.status === 'synced').length;
-    return response(
-      listed(entries),
-      `${synced} dari ${pending.length} data berhasil dikirim.`,
-      synced === pending.length ? 'success' : 'warning',
-    );
+    return {
+      ...response(
+        listed(entries),
+        pending.length
+          ? `${synced} dari ${pending.length} data berhasil dikirim.`
+          : '',
+        synced === pending.length ? 'success' : 'warning',
+      ),
+      syncedCount: synced,
+    };
   });
 }
 

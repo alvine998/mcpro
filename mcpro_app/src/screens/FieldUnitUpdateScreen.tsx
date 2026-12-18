@@ -34,6 +34,38 @@ export function FieldUnitUpdateScreen({
     unit?.milestones.find(stage => stage.id === stageId) ??
     unit?.milestones.find(stage => stage.status === 'in_progress') ??
     unit?.milestones[0];
+  const queuedPhotos = offlineQueue.filter(
+    item =>
+      item.actionType === 'geotag_photo' &&
+      item.unitId === unitId &&
+      item.milestoneId === activeStage?.id,
+  );
+  const attachments = [
+    ...media
+      .filter(
+        file =>
+          file.unitId === unitId &&
+          file.milestoneId === activeStage?.id &&
+          file.approvalStatus === 'pending_pm' &&
+          !file.progressUpdateId,
+      )
+      .map(file => {
+        const queueEntry = queuedPhotos.find(item => item.mediaId === file.id);
+        return {
+          id: queueEntry ? `local:${queueEntry.id}` : file.id,
+          label: file.caption || file.milestoneName,
+        };
+      }),
+    ...queuedPhotos
+      .filter(
+        item => !item.mediaId || !media.some(file => file.id === item.mediaId),
+      )
+      .map(item => ({
+        id: `local:${item.id}`,
+        label:
+          item.status === 'synced' ? item.summary : `${item.summary} (antrean)`,
+      })),
+  ];
 
   return (
     <>
@@ -58,32 +90,7 @@ export function FieldUnitUpdateScreen({
                   milestone={activeStage}
                   isOfflineMode={isOfflineMode}
                   timezone={unit.timezone}
-                  attachments={[
-                    ...media
-                      .filter(
-                        file =>
-                          file.unitId === unit.id &&
-                          file.milestoneId === activeStage.id &&
-                          file.approvalStatus === 'pending_pm' &&
-                          !file.progressUpdateId,
-                      )
-                      .map(file => ({
-                        id: file.id,
-                        label: file.caption || file.milestoneName,
-                      })),
-                    ...offlineQueue
-                      .filter(
-                        item =>
-                          item.actionType === 'geotag_photo' &&
-                          item.unitId === unit.id &&
-                          item.milestoneId === activeStage.id &&
-                          item.status !== 'synced',
-                      )
-                      .map(item => ({
-                        id: `local:${item.id}`,
-                        label: `${item.summary} (antrean)`,
-                      })),
-                  ]}
+                  attachments={attachments}
                   onSave={payload =>
                     updateMilestoneProgress({ unitId: unit.id, ...payload })
                   }

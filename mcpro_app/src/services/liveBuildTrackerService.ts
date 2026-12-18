@@ -15,7 +15,7 @@ import { getTodayIso } from '../utils/formatters';
 import { apiClient, listAll } from './apiClient';
 import type { demoBuildTrackerService } from './demoBuildTrackerService';
 import { saveSession } from './mobileSession';
-import { enqueue, readQueue, setQueueActor, syncQueue } from './offlineQueue';
+import { enqueue, readQueue, syncQueue } from './offlineQueue';
 
 type DemoService = typeof demoBuildTrackerService;
 type Input<K extends keyof DemoService> = Parameters<DemoService[K]>[0];
@@ -46,7 +46,6 @@ export const liveBuildTrackerService = {
       ...result.data,
       expiresAt: Date.now() + result.data.expiresIn * 1000,
     });
-    setQueueActor(result.data.user.id);
     return result;
   },
 
@@ -206,6 +205,25 @@ export const liveBuildTrackerService = {
     );
   },
 
-  cycleDefectStatus: (id: string, status: DefectItem['status']) =>
-    request<DefectItem>('patch', `/field/defects/${id}/status`, { status }),
+  cycleDefectStatus(
+    id: string,
+    status: DefectItem['status'],
+    defect: DefectItem,
+    isOfflineMode: boolean,
+  ) {
+    return enqueue(
+      {
+        unitId: defect.unitId,
+        unitCode: defect.unitCode,
+        defectId: id,
+        actionType: 'defect_status',
+        summary:
+          status === 'fixing'
+            ? `Mulai perbaikan: ${defect.area}`
+            : `Verifikasi perbaikan: ${defect.area}`,
+        payload: { defectId: id, status },
+      },
+      isOfflineMode,
+    );
+  },
 };

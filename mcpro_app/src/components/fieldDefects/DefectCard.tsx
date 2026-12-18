@@ -12,11 +12,13 @@ import { StatusBadge } from '../common/StatusBadge';
 
 interface DefectCardProps {
   defect: DefectItem;
+  statusPending: boolean;
   onCycleStatus: (id: string) => Promise<void>;
 }
 
 export const DefectCard: React.FC<DefectCardProps> = ({
   defect,
+  statusPending,
   onCycleStatus,
 }) => {
   const [saving, setSaving] = useState(false);
@@ -70,6 +72,9 @@ export const DefectCard: React.FC<DefectCardProps> = ({
             tone={severityTone}
           />
           <StatusBadge label={statusLabel} tone={statusTone} />
+          {statusPending && (
+            <StatusBadge label="Di antrean sinkronisasi" tone="warning" />
+          )}
         </View>
 
         <Text style={styles.area}>{defect.area}</Text>
@@ -85,6 +90,7 @@ export const DefectCard: React.FC<DefectCardProps> = ({
             variant="secondary"
             compact
             loading={saving}
+            disabled={statusPending}
             onPress={updateStatus}
             style={styles.btn}
           />

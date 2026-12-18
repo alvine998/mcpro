@@ -2,9 +2,9 @@
  * @format
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { getGenericPassword } from 'react-native-keychain';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { SplashScreen } from '../src/screens/SplashScreen';
@@ -42,12 +42,12 @@ test.each([
   'opens sign-in after two seconds and local storage settles at $readTime ms',
   async ({ fails, readTime, remainingTime }) => {
     let finishReading = () => {};
-    jest.mocked(AsyncStorage.getItem).mockImplementationOnce(
+    jest.mocked(getGenericPassword).mockImplementationOnce(
       () =>
         new Promise((resolve, reject) => {
           finishReading = fails
             ? () => reject(new Error('Storage unavailable'))
-            : () => resolve('true');
+            : () => resolve(false);
         }),
     );
 

@@ -621,6 +621,8 @@ export const demoBuildTrackerService = {
   async cycleDefectStatus(
     defectId: string,
     status?: DefectItem['status'],
+    defect?: DefectItem,
+    isOfflineMode = false,
   ): Promise<ApiResponse<DefectItem | null>> {
     const idx = defectsStore.findIndex(d => d.id === defectId);
     if (idx === -1) {
@@ -635,6 +637,21 @@ export const demoBuildTrackerService = {
       ...defectsStore[idx],
       status: status ?? nextMap[defectsStore[idx].status],
     };
+    if (isOfflineMode && defect) {
+      offlineQueueStore = [
+        {
+          id: `sync-defect-${Date.now()}`,
+          unitId: defect.unitId,
+          unitCode: defect.unitCode,
+          defectId,
+          actionType: 'defect_status',
+          summary: `Status perbaikan: ${defect.area}`,
+          createdAt: new Date().toISOString(),
+          status: 'queued',
+        },
+        ...offlineQueueStore,
+      ];
+    }
     return wrapDummy(
       defectsStore[idx],
       `Status defect diperbarui ke "${defectsStore[

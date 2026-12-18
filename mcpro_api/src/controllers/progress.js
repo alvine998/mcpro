@@ -10,9 +10,8 @@ const {
   today,
 } = require("../services/http");
 const { findUnit, unitJoin, unitWhere } = require("../services/access");
-const { digest } = require("../services/crypto");
 const dto = require("../services/dto");
-const { syncProgress, review } = require("../services/progress");
+const { syncBlockUnitProgress, syncProgress, review } = require("../services/progress");
 const { getUnitDetails } = require("../services/units");
 
 const approvalJoin = (req) => [
@@ -63,32 +62,17 @@ async function submitBlockProgress(req, res) {
   const day = input.updateDate || today(project.timezone);
   const results = [];
   for (const unit of units) {
-    const stage = await m.milestones.findOne({
-      where: { unit_id: unit.id, order_no: input.stageOrder },
-    });
     try {
-      ensure(stage, 422, "Milestone tidak tersedia.");
-      const result = await syncProgress(
-        req,
-        {
-          unitId: unit.id,
-          milestoneId: stage.id,
-          progressPercent: input.progressPercent,
-          notes: input.notes,
-          updateDate: day,
-          subItemIdsCompleted: (stage.sub_items_json || [])
-            .filter((item) => input.progressPercent === 100 || item.completed)
-            .map((item) => item.id),
-        },
-        input.clientOfflineId
-          ? "bulk:" + digest(input.clientOfflineId + ":" + unit.id)
-          : undefined,
-      );
+      const result = await syncBlockUnitProgress(req, unit.id, {
+        ...input,
+        updateDate: day,
+      });
       results.push({ unitId: unit.id, status: "synced", ...result });
     } catch (error) {
       results.push({
         unitId: unit.id,
         status: "failed",
+        httpStatus: error instanceof ApiError ? error.status : 500,
         message:
           error instanceof ApiError
             ? error.message

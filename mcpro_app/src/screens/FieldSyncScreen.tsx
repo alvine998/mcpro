@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { AppButton } from '../components/common/AppButton';
 import { EmptyState } from '../components/common/EmptyState';
@@ -18,22 +18,13 @@ export function FieldSyncScreen() {
     pendingSyncCount,
     isLoading,
     isOfflineMode,
+    isSyncing,
     toggleOfflineMode,
     syncOfflineQueue,
     discardOfflineItem,
   } = useAppContext();
-  const [syncing, setSyncing] = useState(false);
   const pending = offlineQueue.filter(item => item.status !== 'synced');
   const synced = offlineQueue.filter(item => item.status === 'synced');
-
-  const handleSync = async () => {
-    setSyncing(true);
-    try {
-      await syncOfflineQueue();
-    } finally {
-      setSyncing(false);
-    }
-  };
 
   return (
     <>
@@ -55,8 +46,8 @@ export function FieldSyncScreen() {
               <Text style={styles.settingTitle}>Mode offline</Text>
               <Text style={styles.hint}>
                 {isOfflineMode
-                  ? 'Matikan mode offline agar dapat mengirim antrean.'
-                  : 'Aktifkan saat bekerja di area bersinyal lemah.'}
+                  ? 'Matikan mode offline untuk mengirim perubahan otomatis.'
+                  : 'Perubahan dikirim otomatis saat koneksi tersedia.'}
               </Text>
             </View>
             <Switch
@@ -69,9 +60,9 @@ export function FieldSyncScreen() {
           <AppButton
             label="Sinkronkan sekarang"
             icon="cloud-sync-outline"
-            loading={syncing}
+            loading={isSyncing}
             disabled={isOfflineMode || !pendingSyncCount}
-            onPress={handleSync}
+            onPress={syncOfflineQueue}
           />
         </SurfaceCard>
         <SectionHeading title="Antrean" detail={`${pending.length} item`} />
@@ -80,7 +71,7 @@ export function FieldSyncScreen() {
             key={item.id}
             item={item}
             onDiscard={
-              USE_DUMMY_API || syncing
+              USE_DUMMY_API || isSyncing
                 ? undefined
                 : () => discardOfflineItem(item.id)
             }
